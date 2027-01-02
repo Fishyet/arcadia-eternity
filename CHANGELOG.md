@@ -1,5 +1,20 @@
 # Changelog
 
+## [7.23.0](https://github.com/arcadia-eternity/arcadia-eternity/compare/arcadia-eternity-v7.22.1...arcadia-eternity-v7.23.0) (2027-01-02)
+
+
+### ✨ Features
+
+* **expedition:** 为七宗罪和能源之树邀约添加图鉴补缺与独立三局保底 ([b8b289a](https://github.com/arcadia-eternity/arcadia-eternity/commit/b8b289ac2ff6a67db669d3384364f8d99bda2391))
+* **web:** 支持按剩余舱位批量使用普通扭蛋券 ([e7970ea](https://github.com/arcadia-eternity/arcadia-eternity/commit/e7970ea1501a5d23196189c796b04217829ddfaf))
+
+
+### 🐛 Bug Fixes
+
+* **web-ui:** use the portrait capsule tray after expedition knockouts ([c6b3d0a](https://github.com/arcadia-eternity/arcadia-eternity/commit/c6b3d0af9c4415f4ae8aa4cf7a7b75b9103d68ff))
+* **web-ui:** 及时释放战斗特效资源并阻止过期动画重播 ([#512](https://github.com/arcadia-eternity/arcadia-eternity/issues/512)) ([9afedb0](https://github.com/arcadia-eternity/arcadia-eternity/commit/9afedb0ae2d2dfa6287683941d4fa4fec5bf5160))
+* **web:** 修复手机端编队界面被双栏布局挤压的问题 ([d9f8215](https://github.com/arcadia-eternity/arcadia-eternity/commit/d9f821559258f819d8e93ee9e4462619851b5fbe))
+
 ## [7.22.1](https://github.com/arcadia-eternity/arcadia-eternity/compare/arcadia-eternity-v7.22.0...arcadia-eternity-v7.22.1) (2027-01-02)
 
 
