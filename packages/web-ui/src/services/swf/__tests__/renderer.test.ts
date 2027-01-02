@@ -16,8 +16,11 @@ async function loadPlayer(preferCanvas: boolean) {
   )
   const blobs: Blob[] = []
   const load = vi.fn()
+  const revokeObjectURL = vi.fn()
   const player = Object.assign(document.createElement('div'), {
-    ruffle: () => ({ load }),
+    ruffle: () => ({ load, resume: vi.fn(), suspend: vi.fn() }),
+    armEffect: vi.fn(),
+    setState: vi.fn(),
     getAvailableStates: () => ['待机'],
   })
   const frame = new EventTarget()
@@ -34,7 +37,7 @@ async function loadPlayer(preferCanvas: boolean) {
     ArrayBuffer,
     Blob,
     TextDecoder,
-    URL: { createObjectURL: (blob: Blob) => `blob:${blobs.push(blob)}`, revokeObjectURL: vi.fn() },
+    URL: { createObjectURL: (blob: Blob) => `blob:${blobs.push(blob)}`, revokeObjectURL },
     performance,
     setTimeout,
     clearTimeout,
@@ -51,12 +54,32 @@ async function loadPlayer(preferCanvas: boolean) {
   await port.onmessage({ data: { type: 'load', v: 1, instance: 'test', seq: 1, task: 1, bytes, runtime } })
   expect(port.postMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'ready' }))
   expect(requestAdapter).not.toHaveBeenCalled()
-  return load.mock.calls[0][0]
+  return { options: load.mock.calls[0][0], port, frame, player, revokeObjectURL }
 }
 
 it.each([
   [false, 'webgl'],
   [true, 'canvas'],
 ] as const)('loads the isolated player with preferCanvas=%s using %s', async (preferCanvas, preferredRenderer) => {
-  expect(await loadPlayer(preferCanvas)).toMatchObject({ preferredRenderer, wmode: 'transparent' })
+  expect((await loadPlayer(preferCanvas)).options).toMatchObject({ preferredRenderer, wmode: 'transparent' })
+})
+
+it('releases isolated VFX URLs after completion and stop', async () => {
+  const { port, frame, player, revokeObjectURL } = await loadPlayer(false)
+  const command = { v: 1, instance: 'test', task: 1 }
+  const play = { ...command, type: 'play', state: '必杀', effect: new ArrayBuffer(8) }
+  revokeObjectURL.mockClear()
+  await port.onmessage({ data: { ...play, seq: 2 } })
+  const first = player.armEffect.mock.calls[0][0]
+  frame.dispatchEvent(
+    new MessageEvent('message', {
+      source: frame as unknown as Window,
+      data: { instanceId: 'test', state: '必杀', type: 'animationComplete' },
+    }),
+  )
+  expect(revokeObjectURL.mock.calls).toEqual([[first]])
+  await port.onmessage({ data: { ...play, seq: 3 } })
+  const second = player.armEffect.mock.calls[1][0]
+  await port.onmessage({ data: { ...command, type: 'stop', seq: 4 } })
+  expect(revokeObjectURL.mock.calls).toEqual([[first], [second]])
 })

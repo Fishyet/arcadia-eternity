@@ -1,4 +1,4 @@
-import { traceEvent } from '@/services/diagnostics'
+import { checkpointClimax, traceEvent } from '@/services/diagnostics'
 import { skillDirectorKey, type SpriteAnimationEvent, waitForSkillAnimation } from '@/composition/skillAnimationWait'
 import { usePreferredReducedMotion } from '@vueuse/core'
 import { selectedSkin } from '@/services/skins'
@@ -633,6 +633,7 @@ export function useBattleStage(props: {
       // 如果是climax技能，触发特效并等待播放完成
       const playClimaxIntro = category === Category.Climax && !useImageEffect
       if (playClimaxIntro) {
+        checkpointClimax(side, 'intro')
         await climax.play(side, execution.signal)
         assertExecution(execution)
         if (!missedEntirely) playSkillSound(baseSkillId, appearance?.sfx)
@@ -668,11 +669,13 @@ export function useBattleStage(props: {
           { flush: 'sync', immediate: true },
         )
         void animationWait.complete.then(stopWatching)
+        if (playClimaxIntro) checkpointClimax(side, 'movie')
         await source.setState(state, vfx?.buffer as ArrayBuffer | undefined, baseSkillId).catch(animationWait.cancel)
       }
 
       await hitPromise
       assertExecution(execution)
+      if (playClimaxIntro) checkpointClimax(side, 'hit')
       if (!playClimaxIntro && !missedEntirely) playSkillSound(baseSkillId, appearance?.sfx)
 
       if (spriteTransition.value) spriteTransition.value.playingSkill = undefined
@@ -732,6 +735,7 @@ export function useBattleStage(props: {
 
       await Promise.all([animateCompletePromise, waitForRecoil()])
       assertExecution(execution)
+      if (playClimaxIntro) checkpointClimax(side, 'done')
     } finally {
       // 结束动画追踪（仅在非回放模式下）
       if (trackingInterface && animationId) {

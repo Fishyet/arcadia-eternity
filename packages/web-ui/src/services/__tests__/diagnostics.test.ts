@@ -1,6 +1,7 @@
 import { createApp, effectScope } from 'vue'
 import { expect, it, vi, afterEach } from 'vitest'
 import {
+  checkpointClimax,
   diagnosticReport,
   diagnosticSummary,
   installDiagnostics,
@@ -70,4 +71,23 @@ it('distinguishes SWF resource failures from startup and ignores late results af
   pending.fail(Error('late'))
   expect(diagnosticReport({}).errors).toEqual([])
   expect(diagnosticSummary(diagnosticReport({}))).not.toContain('SWF')
+})
+
+it('recovers only a recent, validated dynamic cast checkpoint after reopening', () => {
+  const key = 'diagnostics.lastClimax'
+  try {
+    checkpointClimax('left', 'done')
+    checkpointClimax('right', 'movie')
+    const app = createApp({ render: () => null })
+    app.use(installDiagnostics)
+    app.mount(document.createElement('div'))
+    app.unmount()
+    expect(diagnosticSummary(diagnosticReport({}))).toContain('right · movie')
+    localStorage.setItem(key, `${Date.now()} right secret`)
+    expect(diagnosticReport({}).lastClimax).toBeUndefined()
+    localStorage.setItem(key, `${Date.now() - 86401000} right movie`)
+    expect(diagnosticReport({}).lastClimax).toBeUndefined()
+  } finally {
+    localStorage.removeItem(key)
+  }
 })

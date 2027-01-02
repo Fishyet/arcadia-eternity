@@ -1,3 +1,4 @@
+import { readLocalData, writeLocalData } from './localStorage'
 import type { mediaSnapshot } from './mediaDiagnostics'
 import { playerSnapshot, clearPlayerDiagnostics } from './swf/playerDiagnostics'
 import { onScopeDispose, type App } from 'vue'
@@ -163,6 +164,22 @@ export function revision(value?: string) {
   return value && /^[a-f0-9]{64}$/i.test(value) ? value : undefined
 }
 
+// A WebView can disappear without dispatching an error or pagehide.
+// Keep only one numeric checkpoint and fixed labels, never battle payloads.
+const climaxKey = 'diagnostics.lastClimax'
+export function checkpointClimax(side: 'left' | 'right', phase: 'intro' | 'movie' | 'hit' | 'done') {
+  writeLocalData(climaxKey, `${Date.now()} ${side} ${phase}`)
+}
+
+function lastClimax() {
+  const value = readLocalData(climaxKey)
+  const match = value?.match(/^(\d{13}) (left|right) (intro|movie|hit|done)$/)
+  if (!match) return
+  const time = Number(match[1])
+  if (Math.abs(Date.now() - time) > 86400000) return
+  return { at: new Date(time).toISOString(), side: match[2], phase: match[3] }
+}
+
 export function diagnosticReport(settings: Fields, media?: ReturnType<typeof mediaSnapshot>) {
   const ua = navigator.userAgent
   const runtime: Fields = {
@@ -186,6 +203,7 @@ export function diagnosticReport(settings: Fields, media?: ReturnType<typeof med
     schemaVersion: 1,
     createdAt: new Date().toISOString(),
     runtime,
+    lastClimax: lastClimax(),
     swf: { ...swf },
     media,
     players: playerSnapshot(),
@@ -206,6 +224,8 @@ export function diagnosticSummary(report: ReturnType<typeof diagnosticReport>) {
     line(createdAt, runtime.os, runtime.browser, runtime.viewport),
     line(runtime.renderer, runtime.motion, runtime.online ? '网络在线' : '网络离线', runtime.fullscreen ? '全屏' : ''),
   ]
+  const cast = report.lastClimax
+  if (cast) lines.push(line('最近一次动态大招', cast.at, cast.side, cast.phase))
   if (runtime.environment) lines.push('环境 ' + String(runtime.environment).slice(0, 12))
   for (const [kind, count] of Object.entries(report.mediaFailures)) lines.push(line('资源加载失败', kind, count))
   const { swf } = report

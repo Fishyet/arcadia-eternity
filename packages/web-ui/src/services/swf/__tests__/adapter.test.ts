@@ -448,3 +448,18 @@ it('defers live quality updates until the native load has arrived and unsubscrib
     swfQuality.value = 'auto'
   }
 })
+
+it('does not restart a stopped action when VFX validation resolves late', async () => {
+  const h = harness()
+  const loading = h.load()
+  await vi.waitFor(() => expect(h.sent).toHaveLength(1))
+  h.ready()
+  h.frame(h.image())
+  await loading
+  const play = h.player.setState('必杀', data)
+  h.player.stop()
+  await play
+  expect(h.player.getState()).toBe('待机')
+  expect(h.sent.some(command => command.type === 'play')).toBe(false)
+  h.player.dispose()
+})

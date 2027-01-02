@@ -28,6 +28,7 @@ function createPlayer(layer: HTMLElement, emit: SwfEventHandler, trusted: Readon
   let movie = '',
     effect = '',
     current = '待机'
+  let effectArmed = false
   let active = false,
     hit = false,
     started = false,
@@ -42,6 +43,8 @@ function createPlayer(layer: HTMLElement, emit: SwfEventHandler, trusted: Readon
       emit({ ...event, seq: ++seq, type: 'hit' })
     } else if (data.type === 'animationComplete') {
       active = false
+      // Release the source without stopping an already loaded effect's trailing frames.
+      releaseEffectUrl()
       current = '待机'
       emit({
         ...event,
@@ -51,12 +54,15 @@ function createPlayer(layer: HTMLElement, emit: SwfEventHandler, trusted: Readon
       })
     }
   }
+  function releaseEffectUrl() {
+    if (!effect) return
+    URL.revokeObjectURL(effect)
+    effect = ''
+  }
   function clearEffect() {
-    if (effect) {
-      player?.clearEffect?.()
-      URL.revokeObjectURL(effect)
-      effect = ''
-    }
+    releaseEffectUrl()
+    if (effectArmed) player?.clearEffect?.()
+    effectArmed = false
   }
   let attempt: ReturnType<typeof trackPlayer> | undefined
   const direct = new AbortController()
@@ -202,6 +208,7 @@ function createPlayer(layer: HTMLElement, emit: SwfEventHandler, trusted: Readon
       clearEffect()
       if (useEffect && player.armEffect) {
         effect = movieUrl(vfx)
+        effectArmed = true
         player.armEffect(effect)
       }
       if (clip && clip.length <= 100 && player.setClip) player.setClip(state, clip)

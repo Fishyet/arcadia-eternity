@@ -50,6 +50,7 @@ export function createSwfPlayer(element: HTMLElement, onEvent: SwfEventHandler):
   const instance = crypto.randomUUID()
   let task = 0,
     loadSequence = 0,
+    action = 0,
     seq = 0,
     incoming = 0,
     disposed = false,
@@ -362,6 +363,8 @@ export function createSwfPlayer(element: HTMLElement, onEvent: SwfEventHandler):
     async setState(state: string, effect?: ArrayBuffer, clip?: string) {
       if (disposed || !SWF_STATES.includes(state as (typeof SWF_STATES)[number]))
         throw new Error('Invalid animation state')
+      const request = ++action
+      const owner = task
       // An invalid optional VFX is dropped; the attack itself still plays.
       if (effect)
         effect = await validateSwfFile(effect).then(
@@ -369,12 +372,14 @@ export function createSwfPlayer(element: HTMLElement, onEvent: SwfEventHandler):
           () => undefined,
         )
       if (disposed) throw new Error('Playback disposed')
+      if (request !== action || owner !== task) return
       current = state
       send({ ...command({ type: 'play' }), state, ...(clip && { clip }), ...(effect && { effect }) } as SwfCommand)
     },
     getState: () => current,
     configure,
     stop() {
+      action++
       current = '待机'
       if (!disposed) send(command({ type: 'stop' }))
     },

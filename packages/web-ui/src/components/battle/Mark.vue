@@ -162,9 +162,12 @@ const durationDescription = computed(() =>
   font:
     700 clamp(12px, calc(var(--mark-size, 36px) * 0.41), 18px) / 1 Arial,
     sans-serif;
-  -webkit-text-stroke: 0.22em #540707;
-  paint-order: stroke fill;
-  text-shadow: 0 0.1em 0.1em #000;
+  /* Some WebViews paint the stroke over the fill, obscuring small digits. */
+  background: #540707;
+  border-radius: 0.25em;
+  min-width: 1em;
+  padding: 0.06em 0.15em;
+  text-align: center;
   pointer-events: none;
 }
 .battle-portrait .battle-mark__trigger:not(.battle-mark__trigger--pet) {

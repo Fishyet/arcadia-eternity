@@ -189,3 +189,16 @@ it('never retries invalid containers or cancelled desktop loads', async () => {
   await expect(playback).rejects.toThrow()
   expect(create).not.toHaveBeenCalled()
 })
+
+it('releases only the VFX URL on completion, even if the opponent acts next', async () => {
+  const { system, player, urls, send } = fixture()
+  await system.load(bytes)
+  await system.setState('必杀', movie)
+  send('hit')
+  expect(urls.revokeObjectURL).not.toHaveBeenCalled()
+  send('animationComplete')
+  expect(urls.revokeObjectURL.mock.calls).toEqual([['blob:vfx']])
+  expect(player.clearEffect).not.toHaveBeenCalled()
+  system.dispose()
+  expect(urls.revokeObjectURL.mock.calls).toEqual([['blob:vfx'], ['blob:movie']])
+})

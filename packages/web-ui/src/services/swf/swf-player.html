@@ -75,12 +75,17 @@
           blobs.push(url)
           return url
         }
+        const releaseEffectUrl = () => {
+          if (!effectUrl) return
+          URL.revokeObjectURL(effectUrl)
+          effectUrl = ''
+        }
         const release = () => {
+          releaseEffectUrl()
           player?.remove()
           player = null
           for (const url of blobs) URL.revokeObjectURL(url)
           blobs.length = 0
-          effectUrl = ''
           active = false
         }
         async function receive(x) {
@@ -122,6 +127,7 @@
               return
             }
             if (x.type === 'stop') {
+              releaseEffectUrl()
               player?.clearEffect?.()
               player?.ruffle().suspend()
               active = false
@@ -140,13 +146,9 @@
               complete = false
               active = true
               player.ruffle().resume()
-              if (effectUrl) {
-                URL.revokeObjectURL(effectUrl)
-                blobs.splice(blobs.indexOf(effectUrl), 1)
-                effectUrl = ''
-              }
+              releaseEffectUrl()
               if (effect && typeof player.armEffect === 'function') {
-                effectUrl = blob(effect, 'application/x-shockwave-flash')
+                effectUrl = URL.createObjectURL(new Blob([effect], { type: 'application/x-shockwave-flash' }))
                 player.armEffect(effectUrl)
               }
               if (typeof x.clip === 'string' && x.clip.length <= 100 && typeof player.setClip === 'function')
@@ -271,6 +273,7 @@
           if (x.type === 'animationComplete' && !complete) {
             complete = true
             active = false
+            releaseEffectUrl()
             send('complete', { state: current, duration: Math.min(60000, Math.max(0, Number(x.duration) || 0)) })
           }
         }
