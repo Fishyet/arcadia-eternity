@@ -1,5 +1,47 @@
 # Changelog
 
+## [7.7.0](https://github.com/Fishyet/arcadia-eternity/compare/data-pack-base-v7.6.1...data-pack-base-v7.7.0) (2027-01-02)
+
+
+### ✨ Features
+
+* **base:** 加入伊达和伊鲁达并接入远征出发与蛋池 ([96897ea](https://github.com/Fishyet/arcadia-eternity/commit/96897ea195e57631b8c2d14ad62721b934223b0d))
+* **base:** 加入武装昔洛进化链和萨伦军火联动 ([9c8a6de](https://github.com/Fishyet/arcadia-eternity/commit/9c8a6de29b46aacd5fc1271d4a054272bedb9fcc))
+* **base:** 实现雷鸣炎破斩与雷伊、凯萨合体为凯伊的战斗规则 ([3621d4a](https://github.com/Fishyet/arcadia-eternity/commit/3621d4a8c1acb8e73a966a599b1909865205d72e))
+* **base:** 添加御三家工坊封面并在构建时生成缩略图 ([244f2ec](https://github.com/Fishyet/arcadia-eternity/commit/244f2ec54fdcbce5d500e6fb754193f86612a706))
+* **base:** 补齐地震和异空间的本系伤害加成 ([7a305cb](https://github.com/Fishyet/arcadia-eternity/commit/7a305cb9a96d22cc5cfff2c6ae904efefeb7102b))
+* **base:** 重做水伊特、火伊特和草伊特的单体技能与领域攻击 ([2dbf752](https://github.com/Fishyet/arcadia-eternity/commit/2dbf7528a17e785bc2b8ff76e4fcc4fa7fc5d806))
+* **battle:** 支持环境双属性与效果驱动的合体、冻结和解体 ([bb4dfe9](https://github.com/Fishyet/arcadia-eternity/commit/bb4dfe9d595c97fa8dc9418234284d3e51a05c80))
+* **battle:** 支持环境配置的本地与联机双打及主副位战斗界面 ([#487](https://github.com/Fishyet/arcadia-eternity/issues/487)) ([a43d3e3](https://github.com/Fishyet/arcadia-eternity/commit/a43d3e37f8a601081bdb03ef7228e49938b70db4))
+* **expedition:** score move synergies and script Ray’s event duels ([bc45418](https://github.com/Fishyet/arcadia-eternity/commit/bc45418c6ceefb1aae42b95648cc2b658179b37b))
+* **expedition:** 在基础包加入特米提、撒莱尔和梵尔尼并接入地区首领战 ([e14801f](https://github.com/Fishyet/arcadia-eternity/commit/e14801fe62995f4d25973cf2a8d26e41c5808e77))
+* **expedition:** 重构撒旦与约瑟终局战并加入原生战斗求解器 ([7229e6d](https://github.com/Fishyet/arcadia-eternity/commit/7229e6d6eab9e5182ee77ed6e8950fc575b40f1f))
+* 独立发行客户端、SDK 和官方内容并校验正式组合 ([#435](https://github.com/Fishyet/arcadia-eternity/issues/435)) ([4f704e6](https://github.com/Fishyet/arcadia-eternity/commit/4f704e625054bfbffbd4e432fd750003ee2081ac))
+
+
+### 🐛 Bug Fixes
+
+* **base:** grant four Seed Energy stacks even on a miss ([2025903](https://github.com/Fishyet/arcadia-eternity/commit/202590302fa56ee68e36b42682d5f1c7839207b2))
+* **base:** increase incoming strike damage by 5% per water vapor stack ([8511b0a](https://github.com/Fishyet/arcadia-eternity/commit/8511b0ad38cfe61750d5808ff28ff0581eb48ab6))
+* **base:** 修正心灵相通先手时一次获得五层闪避的问题 ([ce4eed5](https://github.com/Fishyet/arcadia-eternity/commit/ce4eed57e56339a3b5fffb7d92a10920c50d00db))
+* **base:** 双打按阵营判断敌方目标、伤害来源和击败奖励 ([b8fdcdd](https://github.com/Fishyet/arcadia-eternity/commit/b8fdcdd34f147142224f5338274364163d48b133))
+* **base:** 技能伤害门槛和回合伤害比较计入溢出伤害 ([8c067ec](https://github.com/Fishyet/arcadia-eternity/commit/8c067ec670cc099825881fe9f276126ad03df35f))
+* **base:** 按描述修正 13 个技能的条件效果、触发概率和使用次数判定 ([b5dd426](https://github.com/Fishyet/arcadia-eternity/commit/b5dd426fa446d5373ffb699cf604a757b44ee600))
+* **base:** 按描述修正 6 处不良与异常状态免疫判定 ([fbbd781](https://github.com/Fishyet/arcadia-eternity/commit/fbbd7819db6e0aa81d9a419926948467a389a1a9))
+* **base:** 按描述修正水墨等 11 个技能的弱化属性和触发概率 ([122bdaf](https://github.com/Fishyet/arcadia-eternity/commit/122bdaff4142481bd509a50a5988ebbed46a22c3))
+* **base:** 换场时为原持有者保留 123 项常规增益 ([f4113d1](https://github.com/Fishyet/arcadia-eternity/commit/f4113d16b16afdcfe3039e145efdcc802727464f))
+* **base:** 换场时保留多回合特殊增益和状态进度 ([e1a3830](https://github.com/Fishyet/arcadia-eternity/commit/e1a3830cfa3a014e9ebd7176349283d68da5da6c))
+* **base:** 疯狂乱打每次未命中有 50% 概率强化物攻，每次使用限一次 ([545f88c](https://github.com/Fishyet/arcadia-eternity/commit/545f88c79bbdd11a87fb285bd05aac4beb2d767b))
+* **base:** 疯狂乱打每次未命中独立判定物攻强化，允许单次连击多次触发 ([b5645f1](https://github.com/Fishyet/arcadia-eternity/commit/b5645f1f284530732bc8fed47d028d5abeeb80e1))
+* **base:** 移除地震、异空间和暴风雪增伤对使用者属性的限制 ([82eb024](https://github.com/Fishyet/arcadia-eternity/commit/82eb024969056208b9e93c683f97a9b06b4cd224))
+* **base:** 限制雷鸣炎破斩仅供原形雷伊、凯萨和合体凯伊使用 ([b15cbd9](https://github.com/Fishyet/arcadia-eternity/commit/b15cbd9a7b0c7d5fac4ef859b24412262053e198))
+* **battle:** count consecutive skill copies and clear stale effects ([3d8096b](https://github.com/Fishyet/arcadia-eternity/commit/3d8096b3bdb257c75800a780c64d2e9ec388c96d))
+* **battle:** 修正双打怒气的归属、目标与回合结算 ([fb1c655](https://github.com/Fishyet/arcadia-eternity/commit/fb1c655f77bd37853927476a320c7dad25f71fa9))
+* **battle:** 双打主位倒下后等技能结算结束再升位 ([bbdcd44](https://github.com/Fishyet/arcadia-eternity/commit/bbdcd442a53c0d25c43f6da546c4031db16a1bca))
+* **content:** require compatible hosts and SDK for base effects ([1099fe6](https://github.com/Fishyet/arcadia-eternity/commit/1099fe6bd31ab528b59f1c5744c45df4b5057854))
+* **content:** 限制合体基础包及配套环境的最低引擎和 SDK 版本 ([2b9d35c](https://github.com/Fishyet/arcadia-eternity/commit/2b9d35c5712ce9b72ba4fa5304597bdcdce73074))
+* **expedition:** 统一法拉入梦特性的描述和同行提示 ([3aa2c82](https://github.com/Fishyet/arcadia-eternity/commit/3aa2c8250c0b369b7603f53eef89ab708594c0f9))
+
 ## [7.6.1](https://github.com/arcadia-eternity/arcadia-eternity/compare/data-pack-base-v7.6.0...data-pack-base-v7.6.1) (2027-01-01)
 
 
