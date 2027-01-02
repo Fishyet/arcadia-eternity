@@ -10,6 +10,7 @@ import { StatType } from '@arcadia-eternity/const'
 import { z } from 'zod'
 import type { ExpeditionContent } from '../content'
 import { id } from '../profile/eggs'
+import { collectionInvitations } from '../profile/profile'
 import { discoverHeldItems } from '../profile/itemDiscoveries'
 import { depart, identity, type Starter } from '../run/party'
 import { enterBattle } from '../run/battle'
@@ -58,6 +59,14 @@ export function launch(
       lastStarter: { nature, ...(gender && { gender }), skills: [...skills] },
     }
   }
+  // Freeze the two previous results at departure, even if another slot finishes later.
+  const previous = c.profile.history.slice(0, 2)
+  const guaranteedInvites = collectionInvitations.options.filter(
+    id =>
+      previous.length === 2 &&
+      previous.every(record => record.invitations && !record.invitations.includes(id)) &&
+      content.events.find(event => event.id === id)?.missingInvitation?.(content, journey),
+  )
   // Already launched saves retain their original deterministic wild loadouts.
   return {
     ...journey,
@@ -70,6 +79,7 @@ export function launch(
       wildNatures: 1 as const,
       wildDoubles: 1 as const,
       eventPace: initialEventPace(),
+      ...(guaranteedInvites.length && { guaranteedInvites }),
       ...(spec.revision === 'standard-route-1' && { themedTrainers: 2 as const, openingPool: 1 as const }),
       ...(content.events.some(e => e.contracts) && { contracts: 1 as const }),
     },

@@ -31,7 +31,11 @@ const auditEntry = entry.strict().extend({
   natures: entry.shape.natures.min(1).refine(unique),
   hidden: entry.shape.hidden.refine(unique),
 })
+export const collectionInvitations = z.enum(['purgatory-invitation', 'tree-keeper'])
+export const invitationList = z.array(collectionInvitations).max(2).refine(unique)
 export const historyRecord = z.looseObject({
+  // An empty list records two misses. Older records have no invitation data.
+  invitations: invitationList.optional(),
   statistics: statistics.optional(),
   serial: count,
   seed: id,

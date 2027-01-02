@@ -1,14 +1,18 @@
+import { GameRng } from '@arcadia-eternity/battle/engine'
+import { identity } from '../packages/expedition/src/run/party'
 import { verifyKnights } from './verify-expedition-knights'
 import { collect } from '../packages/expedition/src/profile/profile'
 import { individualValueSpread } from '@arcadia-eternity/const'
 import assert from 'node:assert/strict'
 import {
+  archiveJourney,
   checkpointFor,
   captureWindow,
   recordCapture,
   joiningMember,
   journey,
   launch,
+  marketWindow,
   recallWindow,
   restore,
   roadWindow,
@@ -20,7 +24,7 @@ import {
 import { breaks } from '../packages/expedition/src/world/registry'
 import { regionalTrial } from '../packages/expedition/src/world/regionalTrial'
 import { exits, firstTrialChapter, schedule } from '../packages/expedition/src/world/schedule'
-import { advanceMember } from '../packages/expedition/src/world/roster'
+import { advanceMember, encounterFor } from '../packages/expedition/src/world/roster'
 import { experienceAt } from '../packages/expedition/src/run/experience'
 import { openSlots, promisedMember, resolveContract } from '../packages/expedition/src/world/contracts'
 
@@ -361,6 +365,8 @@ export function verifyInvitations(content: ExpeditionContent) {
   console.log('Verified 53 regional activity partners through seeded choices and checkpoint restore')
   assert.deepEqual(doors, new Set(['地月 · 炼狱入口', '约瑟之钥']))
   verifyProphecy(content, restored)
+  verifyInvitationCollection(content, restored)
+  verifyThirdRunInvitations(content, restored)
   verifySharedPurgatoryProgress(content, restored)
   assert.deepEqual(seen, targets)
   console.log('Verified seeded event challenges', seen.size, 'including both purgatory entrances')
@@ -368,6 +374,162 @@ export function verifyInvitations(content: ExpeditionContent) {
   families.add(verifyOfficerReturn(content, restored))
   for (const id of seen) families.add(content.forSpecies(id)!.id)
   return families
+}
+
+// Sample both real invitation pools together so a changed draw cannot silently
+// shift the other event's slot, weight or route preview.
+function verifyInvitationCollection(content: ExpeditionContent, restored: (state: Journey) => Journey) {
+  const world = content.world!
+  const pools = new Map([
+    ['purgatory-invitation', world.story('satan').guards],
+    ['tree-keeper', world.story('joseph').guards],
+  ])
+  const game = { ...content, events: content.events.filter(e => pools.has(e.id)) }
+  const start = standardCampaign(game, 'invitation-collection')
+  const starter = starterOptions(game, start.profile, 'dilan').choice
+  const family = (species: string) => content.forSpecies(species)!.id
+  function collected(species: string[]) {
+    return species.reduce((profile, id) => {
+      const base = content.family(family(id)).starter
+      assert.equal(family(base), family(id))
+      return collect(
+        content,
+        profile,
+        { family: family(base), nature: 'Hardy', ivs: individualValueSpread(24) },
+        'capture',
+      )
+    }, start.profile)
+  }
+  const all = [...pools.values()].flat()
+  const full = collected(all)
+  const partial = collected([...pools.values()].flatMap(pool => pool.slice(0, 2)))
+  const last = collected([...pools.values()].flatMap(pool => pool.slice(0, -1)))
+  const originals = new Set<string>()
+  const restoredEvents = new Set<string>()
+  let changed = 0
+  let triggered = 0
+  for (let i = 0; i < 512; i++) {
+    const seed = 'collection-' + i
+    const c = launch(game, start, seed, [starter])
+    const path = exits(world, seed, []).slice(0, 1)
+    path.push(exits(world, seed, path)[0])
+    c.run.path = path
+    c.run.wins = openSlots(world, c.run, breaks[1] + 2)[0]
+    assert(Number.isInteger(c.run.wins))
+    const empty = roadWindow(game, c)
+    const state = { ...c, profile: partial }
+    const preview = roadWindow(game, state)
+    assert.equal(preview.event?.id, empty.event?.id)
+    assert.deepEqual(preview.offers, empty.offers)
+    if (!empty.event) continue
+    triggered++
+    const id = empty.event.id
+    const pool = pools.get(id)!
+    const rng = new GameRng(identity(identity(seed, 'event', 1, path[1]), id))
+    const original = pool[rng.nextInt(0, pool.length - 1)]
+    assert.equal(empty.event.speaker, original)
+    assert.deepEqual(roadWindow(game, { ...c, profile: full }).event, empty.event)
+    assert.equal(roadWindow(game, { ...c, profile: last }).event?.speaker, pool.at(-1))
+    const missing = pool.slice(2)
+    const expected = missing.includes(original) ? original : missing[rng.nextInt(0, missing.length - 1)]
+    assert.equal(preview.event?.speaker, expected)
+    assert.deepEqual(roadWindow(game, state).event, preview.event)
+    originals.add(original)
+    if (expected === original) continue
+    changed++
+    if (restoredEvents.has(id)) continue
+    // Declining a replacement must leave the next encounter and supply rolls intact.
+    const afterDecline = (road: typeof empty) => {
+      road.actions.execute(road.choose('decline'))
+      const next = road.actions.checkpoint.state
+      const battle = encounterFor(game, next.run, schedule(world, next.run, path)[0])
+      const market = marketWindow(game, {
+        ...next,
+        run: { ...next.run, phase: { kind: 'reward', round: 0, sequence: 0 } },
+      })
+      return { battle, supplies: market.actions.checkpoint.state.run.phase }
+    }
+    assert.deepEqual(afterDecline(preview), afterDecline(empty))
+    const loaded = roadWindow(game, restored(state))
+    assert.deepEqual(loaded.event, preview.event)
+    loaded.actions.execute(loaded.choose('accept'))
+    const booked = loaded.actions.checkpoint.state
+    const saved = restored({ ...booked, profile: full })
+    assert.deepEqual(saved.run.contract?.stages[0].roster, [expected])
+    assert.deepEqual(saved.run.phase, booked.run.phase)
+    restoredEvents.add(id)
+  }
+  assert.deepEqual(originals, new Set(all))
+  assert.deepEqual(restoredEvents, new Set(pools.keys()))
+  assert(triggered < 512)
+  console.log('Verified 512 invitation seeds, %d triggered, %d collected draws replaced', triggered, changed)
+}
+
+function verifyThirdRunInvitations(content: ExpeditionContent, restored: (state: Journey) => Journey) {
+  const world = content.world!
+  const ids = ['purgatory-invitation', 'tree-keeper']
+  const game = { ...content, events: content.events.filter(e => ids.includes(e.id)) }
+  const start = standardCampaign(game, 'third-run')
+  const pick = starterOptions(game, start.profile, 'dilan').choice
+  const finish = (c: Journey) => archiveJourney({ ...c, run: { ...c.run, phase: { kind: 'failed' } } })
+  const first = launch(game, start, 'first', [pick])
+  const second = launch(game, finish(first), 'second', [pick])
+  assert(!first.run.guaranteedInvites && !second.run.guaranteedInvites)
+  const previous = finish(second)
+  assert.equal(finish(previous).profile.history.length, 2)
+  const legacy = structuredClone(previous)
+  delete legacy.profile.history[1].invitations
+  assert(!launch(game, legacy, 'legacy', [pick]).run.guaranteedInvites)
+
+  const third = launch(game, previous, 'third', [pick])
+  assert.deepEqual(third.run.guaranteedInvites, ids)
+  const path: string[] = []
+  while (path.length < 5) path.push(exits(world, third.run.seed, path)[0])
+  third.run.path = path
+  const slots = openSlots(world, third.run, breaks[4] + 1)
+  assert(slots.length >= 2)
+  function at(c: Journey, wins: number): Journey {
+    return { ...c, run: { ...c.run, wins, eventPace: { gap: 0, history: [] } } }
+  }
+  const due = restored(at(third, slots[0]))
+  const early = { ...third, run: { ...third.run, path: path.slice(0, 4) } }
+  assert(!roadWindow(game, at(early, openSlots(world, early.run, breaks[3] + 1)[0])).event)
+  assert.deepEqual(launch(game, finish(early), 'retry', [pick]).run.guaranteedInvites, ids)
+  const firstOffer = roadWindow(game, due)
+  assert.equal(firstOffer.event?.id, ids[0])
+  firstOffer.actions.execute(firstOffer.choose('decline'))
+  const declined = restored(firstOffer.actions.checkpoint.state)
+  assert.deepEqual(launch(game, finish(declined), 'after-decline', [pick]).run.guaranteedInvites, [ids[1]])
+  const secondOffer = roadWindow(game, at(declined, slots[1]))
+  assert.equal(secondOffer.event?.id, ids[1])
+  secondOffer.actions.execute(secondOffer.choose('accept'))
+  const accepted = restored(secondOffer.actions.checkpoint.state)
+  assert.equal(accepted.run.contract?.id, ids[1])
+  assert(!launch(game, finish(accepted), 'fourth', [pick]).run.guaranteedInvites)
+
+  for (const [i, story] of ['satan', 'joseph'].entries()) {
+    const profile = world.story(story).guards.reduce(
+      (p, species) =>
+        collect(
+          game,
+          p,
+          {
+            family: game.forSpecies(species)!.id,
+            nature: 'Hardy',
+            ivs: individualValueSpread(24),
+          },
+          'capture',
+        ),
+      due.profile,
+    )
+    assert.deepEqual(launch(game, { ...previous, profile }, 'complete', [pick]).run.guaranteedInvites, [ids[1 - i]])
+    assert.equal(roadWindow(game, { ...due, profile }).event?.id, ids[1 - i])
+    const natural = roadWindow(game, { ...due, profile }, ids[i])
+    assert.equal(natural.event?.id, ids[i])
+    const seen = finish({ ...second, run: { ...second.run, seenEvents: [ids[i]] } })
+    assert.deepEqual(launch(game, seen, 'independent', [pick]).run.guaranteedInvites, [ids[1 - i]])
+  }
+  console.log('Verified third-run guarantees, independent resets, completed collections and legacy records')
 }
 
 // Find both orders on legal paths, then carry the actual choice and save

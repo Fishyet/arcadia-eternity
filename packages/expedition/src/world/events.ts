@@ -106,6 +106,8 @@ export interface RoadEvent {
   allowNoSlot?: boolean
   /** Independent admission roll per ordinary stop. Forced and saved pages bypass it. */
   oneIn?: number
+  /** A third-run invitation is due only while its collection still has gaps. */
+  missingInvitation?: (content: ExpeditionContent, current: Journey) => boolean
   rare?: boolean
   id: string
   // A selected option can replace only the current unreserved wild slot.
@@ -207,13 +209,31 @@ function drawRoot(content: ExpeditionContent, world: World, current: Journey, fo
           .map(def => def.id)
       : [],
   )
-  if (!result && !forcedEvent && !scheduled && !trial && !milestones.size) return
-  const luck = content.companions.benefits(run).lucky ? 25 : 0
-  // Radar improves the weighted pool of eligible events. Trace rolls have their own gate.
-  const discovery = content.rewards.benefits(run).discovery + luck
   // A planned trial protects one future battle, not the intervening road.
   // Both kinds of booking may coexist, but cannot claim the same slot.
   const protectedAt = run.trialBooking?.stages[0].at ?? (plan && run.wins < plan.at ? plan.battle : undefined)
+  // Keep scripted events first. Retry at the next ordinary stop if this one is booked.
+  const guaranteed = new Set<string>()
+  if (
+    run.guaranteedInvites &&
+    eligible &&
+    protectedAt !== run.wins &&
+    run.phase.kind === 'road' &&
+    run.wins > breaks[4] &&
+    !result &&
+    !forcedEvent &&
+    !trial
+  ) {
+    for (const id of run.guaranteedInvites) {
+      if (run.seenEvents?.includes(id)) continue
+      const def = content.events.find(event => event.id === id)
+      if (def?.missingInvitation?.(content, current)) guaranteed.add(id)
+    }
+  }
+  if (!result && !forcedEvent && !scheduled && !trial && !milestones.size && !guaranteed.size) return
+  const luck = content.companions.benefits(run).lucky ? 25 : 0
+  // Radar improves the weighted pool of eligible events. Trace rolls have their own gate.
+  const discovery = content.rewards.benefits(run).discovery + luck
   const slots = camp
     ? []
     : openSlots(world, run).filter(at =>
@@ -221,7 +241,10 @@ function drawRoot(content: ExpeditionContent, world: World, current: Journey, fo
       )
   const pool = content.events.flatMap(def => {
     const requested = result ?? forcedEvent ?? trial
-    if (requested ? def.id !== requested : def.trial || (!scheduled && !milestones.has(def.id))) return []
+    if (
+      requested ? def.id !== requested : def.trial || (!scheduled && !milestones.has(def.id) && !guaranteed.has(def.id))
+    )
+      return []
     if (!result && !def.repeatable && run.seenEvents?.includes(def.id)) return []
     if (def.once && run.spentInvites?.includes(def.once)) return []
     if (!requested && def.oneIn && new GameRng(identity(seed, def.id, run.wins)).nextInt(1, def.oneIn) !== 1) return []
@@ -276,7 +299,7 @@ function drawRoot(content: ExpeditionContent, world: World, current: Journey, fo
         keepsStop: def.keepsStop,
         group: def.group ?? 'story',
         friendly,
-        ordinary: !result && !camp && !def.trial && !milestones.has(def.id),
+        ordinary: !result && !camp && !def.trial && !milestones.has(def.id) && !guaranteed.has(def.id),
         trial: !!def.trial,
         once: def.once,
         repeatable: !!result || def.repeatable,
@@ -288,6 +311,8 @@ function drawRoot(content: ExpeditionContent, world: World, current: Journey, fo
   if (result || forcedEvent || trial) return pool[0]
   const milestone = pool.find(offer => milestones.has(offer.id))
   if (milestone) return milestone
+  const invitation = pool.find(offer => guaranteed.has(offer.id))
+  if (invitation) return invitation
   if (!pool.length) return
   return pickEvent(pace, pool, slotRng, run.wins + 1)
 }

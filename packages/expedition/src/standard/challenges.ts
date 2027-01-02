@@ -5,7 +5,7 @@ import { activePair, findPair } from '../run/pairs'
 import { Element } from '@arcadia-eternity/const'
 import { canScout, knows, page, scout } from './series'
 import type { EventContext, EventOption, RoadEvent, Stage } from '../world/events'
-import { breaks } from '../world/registry'
+import { breaks, type Site } from '../world/registry'
 import { firstTrialChapter, schedule } from '../world/schedule'
 import { guardianWarning } from './guardians'
 import { getRecallChoices } from './memory'
@@ -441,8 +441,32 @@ const sinWarnings: Record<string, string> = {
   妒忌回廊: '强化落后时减伤',
   傲慢大厅: '强化领先时减伤',
 }
+
+const isSin = (site: Site) => Object.hasOwn(sinWarnings, site.location)
+const isKeeper = (site: Site) => !isSin(site)
+
+function missingFamily({ content, current }: Pick<EventContext, 'content' | 'current'>, site: Site) {
+  return !current.profile.collection[content.forSpecies(site.species)!.id]
+}
+
+function missingInvitation(matches: (site: Site) => boolean): NonNullable<RoadEvent['missingInvitation']> {
+  return (content, current) =>
+    content.world!.spec.invitations.some(site => matches(site) && missingFamily({ content, current }, site))
+}
+
+// Keep the original seeded draw unless it repeats a collected family and a gap remains.
+function invitationSite(ctx: EventContext, sites: Site[]) {
+  const { rng } = ctx
+  const original = sites[rng.nextInt(0, sites.length - 1)]
+  const missing = (site: Site) => missingFamily(ctx, site)
+  if (missing(original)) return original
+  const remaining = sites.filter(missing)
+  return remaining.length ? remaining[rng.nextInt(0, remaining.length - 1)] : original
+}
+
 const purgatory: RoadEvent = {
   id: 'purgatory-invitation',
+  missingInvitation: missingInvitation(isSin),
   battle: (_, stage) => (stage.challenge ? purgatoryTrial : undefined),
   timing: 'legend',
   group: 'challenge',
@@ -456,12 +480,13 @@ const purgatory: RoadEvent = {
     }
   },
   rare: true,
-  offer({ world, camp, current, region, openSlots, rng }) {
+  offer(ctx) {
+    const { world, camp, current, region, openSlots } = ctx
     const { run } = current
     if (!run.contracts || camp || openSlots[0] !== run.wins) return
-    const sins = world.spec.invitations.filter(s => Object.hasOwn(sinWarnings, s.location))
+    const sins = world.spec.invitations.filter(isSin)
     if (!sins.length) return
-    const site = sins[rng.nextInt(0, sins.length - 1)]
+    const site = invitationSite(ctx, sins)
     const stop = schedule(world, run, run.path!)[0]
     const recruit = world.form(site.species, stop.level)
     const title = world.name(site.species)
@@ -513,16 +538,18 @@ const purgatory: RoadEvent = {
 // guardian from the scripted four-member gate on the Joseph route.
 const keeper: RoadEvent = {
   id: 'tree-keeper',
+  missingInvitation: missingInvitation(isKeeper),
   battle: () => competitive,
   timing: 'legend',
   group: 'challenge',
   once: 'tree-keeper',
   rare: true,
-  offer({ world, camp, current, openSlots, rng }) {
+  offer(ctx) {
+    const { world, camp, current, openSlots } = ctx
     if (!current.run.contracts || camp || !openSlots.length) return
-    const sites = world.spec.invitations.filter(s => !Object.hasOwn(sinWarnings, s.location))
+    const sites = world.spec.invitations.filter(isKeeper)
     if (!sites.length) return
-    const site = sites[rng.nextInt(0, sites.length - 1)]
+    const site = invitationSite(ctx, sites)
     const name = world.name(site.species)
     const detail = site.location
     return {

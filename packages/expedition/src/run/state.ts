@@ -8,7 +8,7 @@ import { readModifiers, type DeprecatedRunEffectField } from '../modifiers/legac
 import { capacity, count, id, savedCounts, voucher } from '../profile/eggs'
 import { auditTeam, auditMember, team, member, writtenMember, writtenTeam, standardLength, type Member } from './member'
 export { member, standardLength, type Member } from './member'
-import { profileSchema, auditProfileSchema, writtenProfileSchema } from '../profile/profile'
+import { invitationList, profileSchema, auditProfileSchema, writtenProfileSchema } from '../profile/profile'
 
 import { capsule } from '@arcadia-eternity/expedition-assets/battle/run/capsules'
 export { capsule, type Capsule } from '@arcadia-eternity/expedition-assets/battle/run/capsules'
@@ -218,6 +218,7 @@ function runFields(mode: SaveMode) {
       remaining: audit ? z.int().min(1).max(3) : count,
     }).optional(),
     contracts: z.literal(1).optional(),
+    guaranteedInvites: invitationList.optional(),
     contract: booking.optional(),
     trialPlan: object({ id, at: wins(55), battle: wins(55) }).optional(),
     trialBooking: booking.optional(),

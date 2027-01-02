@@ -1,4 +1,4 @@
-import { historyRecord, journeyKey } from '../profile/profile'
+import { collectionInvitations, historyRecord, journeyKey } from '../profile/profile'
 import type { Journey } from './state'
 
 // Snapshot only player-facing facts. Never keep a live battle, an open action
@@ -10,6 +10,7 @@ export function archiveJourney(c: Journey): Journey {
   if (profile.history.some(record => journeyKey(record) === key)) return c
   const record = historyRecord.parse({
     ...(run.statistics && { statistics: run.statistics }),
+    ...(run.contracts && { invitations: collectionInvitations.options.filter(id => run.seenEvents?.includes(id)) }),
     serial: run.serial,
     seed: run.seed,
     story: run.story,
