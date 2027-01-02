@@ -51,6 +51,34 @@ async function seedUnresolvedTeam(
   )
 }
 
+test('phone team editor stacks the roster, navigation and active panel', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await seedUnresolvedTeam(page)
+  await page.goto('/team-builder')
+  const roster = page.locator('.roster')
+  const nav = page.locator('.editor-nav')
+  await roster.getByText('保留精灵', { exact: true }).click()
+  const bounds = (selector: string) =>
+    page.locator(selector).evaluate(element => {
+      const { top, bottom, left, right, width } = element.getBoundingClientRect()
+      return { top, bottom, left, right, width }
+    })
+  const team = await bounds('.roster')
+  const tabs = await bounds('.editor-nav')
+  expect(tabs.top).toBeGreaterThanOrEqual(team.bottom)
+  for (const [label, selector] of [
+    ['精灵库', '.library'],
+    ['战斗配置', '.configuration'],
+  ] as const) {
+    await nav.getByRole('button', { name: label, exact: true }).click()
+    await expect(page.locator(selector)).toBeVisible()
+    const panel = await bounds(selector)
+    expect(panel.left).toBe(team.left)
+    expect(panel.width).toBe(team.width)
+    expect(panel.right).toBeLessThanOrEqual(375)
+  }
+})
+
 test('editing recognized skills and saving never removes unresolved references', async ({ page }) => {
   await seedUnresolvedTeam(page)
   await page.goto('/team-builder')

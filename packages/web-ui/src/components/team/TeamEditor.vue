@@ -998,11 +998,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@container (max-width:1100px) {
+@container (780px < width <= 1100px) {
   .workbench:not(.compact) {
     grid-template-columns: 235px minmax(0, 1fr);
     grid-template-areas: 'roster nav' 'roster detail';
   }
+}
+@container (max-width:1100px) {
   .browse-toggle {
     display: block;
   }
