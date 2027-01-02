@@ -33,7 +33,7 @@ const lead = computed(() => openingMember(props.run))
           :species="run.phase.target.species"
         />
       </div>
-      <slot />
+      <slot :portrait="portrait" />
     </div>
   </div>
 </template>

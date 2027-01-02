@@ -12,7 +12,7 @@ import { capsuleChoices, type Capsule, type Run } from '@arcadia-eternity/expedi
 import PetIcon from '@/components/PetIcon.vue'
 import { useGameDataStore } from '@/stores/gameData'
 const data = useGameDataStore()
-const props = defineProps<{ run: Run; busy: boolean; content: ExpeditionContent }>()
+const props = defineProps<{ run: Run; busy: boolean; content: ExpeditionContent; portrait?: boolean }>()
 const emit = defineEmits<{ throw: [key: Capsule]; pass: []; recruit: [choice: string] }>()
 const hasVacancy = computed(() => props.run.team.length < 6)
 const selecting = ref(false)
@@ -90,8 +90,12 @@ function supplies() {
       }}
     </h2>
     <template v-if="run.phase.kind === 'capture'">
-      <div class="battle-dock__commands"><ItemTray :items="supplies()" @use="emit('throw', $event)" /></div>
-      <button class="battle-control seer-glass-surface self-center" :disabled="busy" @click="emit('pass')">放弃捕捉</button>
+      <div class="battle-dock__commands">
+        <ItemTray :portrait="portrait" :items="supplies()" @use="emit('throw', $event)" />
+      </div>
+      <button class="battle-control seer-glass-surface self-center" :disabled="busy" @click="emit('pass')">
+        放弃捕捉
+      </button>
     </template>
     <div v-else class="actions">
       <button class="battle-control seer-glass-surface" :disabled="busy" @click="join">
@@ -125,7 +129,9 @@ function supplies() {
           </SeerButton>
         </template>
       </ExpeditionSelection>
-      <button class="battle-control seer-glass-surface" :disabled="busy" @click="emit('recruit', 'keep')">保留原队伍</button>
+      <button class="battle-control seer-glass-surface" :disabled="busy" @click="emit('recruit', 'keep')">
+        保留原队伍
+      </button>
     </div>
   </section>
 </template>
@@ -229,8 +235,10 @@ h2 {
   font-size: 15px;
 }
 .battle-portrait .expedition-capture .battle-dock__commands {
-  /* The portrait tray sizes its three rows from this size container. */
   flex: 1 0 162px;
+}
+.battle-portrait .expedition-capture :deep(.pocket-page:not(:has(> :nth-child(7)))) {
+  grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 .battle-portrait .expedition-capture > .battle-control {
   flex: none;

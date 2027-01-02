@@ -90,7 +90,7 @@ const emit = defineEmits<{
   error: [error: unknown]
   reload: []
 }>()
-const [DefineOutcome, Outcome] = createReusableTemplate()
+const [DefineOutcome, Outcome] = createReusableTemplate<{ portrait?: boolean }>()
 const { environment, saves } = props
 const { content } = environment
 if (environment.standard) provide(swfPlayerKey, createBundledSwfFactory(movies))
@@ -453,7 +453,7 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-  <DefineOutcome>
+  <DefineOutcome v-slot="{ portrait }">
     <EggReveal v-if="hatches.length" hatching :results="hatches" @done="hatches = []" />
     <RoadVignette
       v-else-if="farewell"
@@ -476,6 +476,7 @@ onBeforeUnmount(() => {
     </RoadVignette>
     <CaptureDock
       v-else-if="save.campaign.run && ['capture', 'recruit'].includes(save.campaign.run.phase.kind)"
+      :portrait="portrait"
       :busy="busy"
       :run="save.campaign.run"
       :content="content"
@@ -571,7 +572,7 @@ onBeforeUnmount(() => {
         @use="submitThrow($event, actions, submit, close)"
       />
     </template>
-    <template #result><Outcome /></template>
+    <template #result="{ portrait }"><Outcome :portrait="portrait" /></template>
   </BattlePage>
   <div v-else-if="failed" role="alert">远征中断，请重新读取存档</div>
   <CaptureBackdrop
@@ -580,8 +581,10 @@ onBeforeUnmount(() => {
     :scene="sceneBackground"
     :run="save.campaign.run"
     v-bind="$attrs"
-    ><Outcome
-  /></CaptureBackdrop>
+    v-slot="{ portrait }"
+  >
+    <Outcome :portrait="portrait" />
+  </CaptureBackdrop>
   <div v-else-if="save.campaign.run?.phase.kind !== 'battle'" class="battle-theme" v-bind="$attrs"><Outcome /></div>
   <Teleport v-if="monitored" :to="screen?.$el ?? 'body'" :disabled="!screen">
     <BattleRecovery :worker="monitored" @reload="reload" />

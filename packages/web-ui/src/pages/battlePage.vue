@@ -686,7 +686,7 @@ const navigateToHome = async () => {
             :class="{ 'bg-black/80': !$slots.result }"
             :style="{ zIndex: Z_INDEX.BATTLE_END_UI }"
           >
-            <slot name="result"
+            <slot name="result" :portrait="portrait"
               ><BattleResult
                 :spectator="isSpectatorMode"
                 :preview-endpoint="previewEndpoint"
