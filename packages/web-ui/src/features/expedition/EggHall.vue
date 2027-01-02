@@ -36,6 +36,15 @@ function eggName(egg: Egg) {
   )
 }
 const free = computed(() => capacity - props.profile.eggs.length)
+const batchSize = computed(() => Math.min(25, props.profile.tickets.regular, free.value))
+function drawRegularBatch() {
+  if (props.busy || prizes.value.length || batchSize.value < 2) return
+  let next = props.profile
+  for (let i = 0; i < batchSize.value; i++) {
+    next = draw.execute(next, [machine.value, 'regular', day])
+  }
+  emit('profile', next)
+}
 const queue = computed(() => [...props.profile.eggs].sort((a, b) => a.remaining - b.remaining))
 const drawHint = computed(() => {
   if (props.busy) return '保存中…'
@@ -94,7 +103,19 @@ watch(
             @click="emit('profile', draw.execute(profile, [machine, ticket, day]))"
           />
         </div>
-        <div class="hint" role="status">{{ drawHint }}</div>
+        <div class="hint" role="status">
+          <SeerButton
+            v-if="batchSize >= 2"
+            variant="outline"
+            size="small"
+            :loading="busy"
+            :disabled="!!prizes.length"
+            @click="drawRegularBatch"
+          >
+            普通券 ×{{ batchSize }} · {{ batchSize }} 连抽
+          </SeerButton>
+          <template v-else>{{ drawHint }}</template>
+        </div>
       </div>
       <section class="incubator seer-window seer-window--metal">
         <span class="seer-hex seer-hex--frame" aria-hidden="true"></span>
@@ -221,7 +242,9 @@ header > :deep(.gear) {
   gap: clamp(5px, 1cqw, 14px);
 }
 .hint {
-  text-align: center;
+  display: grid;
+  place-items: center;
+  min-height: 32px;
   color: #c6ddec;
   font: clamp(13px, 1.06cqw, 16px)/1.45 var(--seer-body);
 }
