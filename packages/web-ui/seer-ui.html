@@ -86,19 +86,37 @@
         margin-left: 6px;
         color: var(--seer-gold);
       }
-      main.is-narrow { max-width: 390px; }
-      main.is-narrow > section { grid-template-columns: minmax(0, 1fr); }
-      main.is-narrow > nav { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-      main.is-narrow > nav label { font-size: 13px; padding-inline: 1px; }
-      main.is-narrow > :is(nav, section, .preview-tools) { margin: 12px; }
-      main.is-narrow h1.seer-title { font-size: 17px; }
-      main.is-narrow h1 .seer-art { font-size: 24px; }
+      main.is-narrow {
+        max-width: 390px;
+      }
+      main.is-narrow > section {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      main.is-narrow > nav {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+      main.is-narrow > nav label {
+        font-size: 13px;
+        padding-inline: 1px;
+      }
+      main.is-narrow > :is(nav, section, .preview-tools) {
+        margin: 12px;
+      }
+      main.is-narrow h1.seer-title {
+        font-size: 17px;
+      }
+      main.is-narrow h1 .seer-art {
+        font-size: 24px;
+      }
       figure > div.state-example {
         flex-direction: column;
         align-content: center;
         width: 100%;
       }
-      .state-example > * { max-width: 100%; }
+      .state-example > * {
+        max-width: 100%;
+      }
       .state-example .sample-row {
         display: flex;
         align-items: center;
@@ -106,9 +124,16 @@
         flex-wrap: wrap;
         gap: 8px;
       }
-      .sample-row .seer-action { margin: 0; }
-      .state-example output { color: var(--seer-green); font: 15px var(--seer-body); }
-      .state-example .seer-range { width: 94%; }
+      .sample-row .seer-action {
+        margin: 0;
+      }
+      .state-example output {
+        color: var(--seer-green);
+        font: 15px var(--seer-body);
+      }
+      .state-example .seer-range {
+        width: 94%;
+      }
       .meter-samples {
         width: 100%;
         display: grid;
@@ -130,19 +155,32 @@
         color: var(--seer-light);
         font: 15px var(--seer-body);
       }
-      .effect-surface > :not(canvas) { position: relative; text-shadow: 1px 1px 2px #000; }
-      .effect-surface strong { font: 20px var(--seer-title); color: var(--seer-gold); }
-      button.effect-surface { cursor: pointer; }
-      .effect-surface .subdued { opacity: 0.35; }
-      .sample-roster { padding-right: 5px; text-align: center; }
-      .sample-roster [aria-current="true"] {
+      .effect-surface > :not(canvas) {
+        position: relative;
+        text-shadow: 1px 1px 2px #000;
+      }
+      .effect-surface strong {
+        font: 20px var(--seer-title);
+        color: var(--seer-gold);
+      }
+      button.effect-surface {
+        cursor: pointer;
+      }
+      .effect-surface .subdued {
+        opacity: 0.35;
+      }
+      .sample-roster {
+        padding-right: 5px;
+        text-align: center;
+      }
+      .sample-roster [aria-current='true'] {
         color: var(--seer-gold);
         box-shadow: inset 0 0 0 1px currentColor;
         border-radius: 4px;
       }
       main > nav {
         display: grid;
-        grid-template-columns: repeat(8, minmax(0, 1fr));
+        grid-template-columns: repeat(9, minmax(0, 1fr));
         gap: 12px;
       }
       main > nav label {
@@ -156,6 +194,7 @@
       }
       main:has(#buttons:checked) .buttons,
       main:has(#windows:checked) .windows,
+      main:has(#mobile:checked) > .mobile,
       main:has(#battle:checked) .battle,
       main:has(#controls:checked) .controls,
       main:has(#bag:checked) .bag,
@@ -200,8 +239,14 @@
         flex-wrap: wrap;
         min-height: 45px;
       }
-      .preview-tools { gap: 8px; }
-      .catalog-search { flex: 1 1 220px; min-width: 0; max-width: 440px; }
+      .preview-tools {
+        gap: 8px;
+      }
+      .catalog-search {
+        flex: 1 1 220px;
+        min-width: 0;
+        max-width: 440px;
+      }
       .catalog-matches {
         margin: 10px 20px;
         max-height: 32vh;
@@ -210,7 +255,8 @@
         gap: 4px;
         color: var(--seer-gold);
       }
-      .catalog-matches button, .sample-code {
+      .catalog-matches button,
+      .sample-code {
         cursor: pointer;
         color: inherit;
         background: none;
@@ -218,10 +264,22 @@
         font: inherit;
         overflow-wrap: anywhere;
       }
-      .catalog-matches button { text-align: left; color: var(--seer-light); padding: 6px; }
-      .sample-code::after { content: ' ‹/›'; color: var(--seer-cyan); }
-      .sample-code:hover, .catalog-matches button:hover { color: var(--seer-gold); }
-      figure:has(.sample-code:focus) { border-color: var(--seer-cyan); }
+      .catalog-matches button {
+        text-align: left;
+        color: var(--seer-light);
+        padding: 6px;
+      }
+      .sample-code::after {
+        content: ' ‹/›';
+        color: var(--seer-cyan);
+      }
+      .sample-code:hover,
+      .catalog-matches button:hover {
+        color: var(--seer-gold);
+      }
+      figure:has(.sample-code:focus) {
+        border-color: var(--seer-cyan);
+      }
       .catalog-source {
         background: #020a14;
         padding: 12px;
@@ -264,6 +322,40 @@
       }
       .windows .seer-radar {
         width: 84px;
+      }
+      .mobile .seer-page-track {
+        width: 100%;
+      }
+      .mobile .sample-page {
+        padding: 0 5px;
+      }
+      .mobile .sample-page[inert] {
+        opacity: 0.55;
+      }
+      .mobile .sample-row {
+        display: flex;
+        gap: 8px;
+      }
+      .mobile .seer-tab {
+        font-size: 14px;
+        min-width: 42px;
+        min-height: 38px;
+      }
+      body > .seer-shade.sheet-demo {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background: #020a1680;
+        overscroll-behavior: contain;
+        overflow: hidden;
+      }
+      .sheet-list {
+        margin: 0 14px;
+        display: grid;
+        gap: 8px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
       }
       .battle .seer-meter {
         width: 80%;
@@ -375,7 +467,7 @@
           margin: 12px;
         }
         main > nav {
-          grid-template-columns: repeat(4, minmax(0, 1fr));
+          grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 6px;
         }
       }
@@ -394,7 +486,7 @@
           padding-inline: 1px;
         }
       }
-      .seer-ui [role="tooltip"].fixed {
+      .seer-ui [role='tooltip'].fixed {
         position: fixed;
         width: max-content;
         max-width: min(320px, 90vw);

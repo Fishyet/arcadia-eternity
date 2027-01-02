@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LONG_PRESS_MS } from '@/constants/interaction'
 import { ref, computed, watch, onUnmounted, useTemplateRef, inject } from 'vue'
 import { Z_INDEX } from '@/constants/zIndex'
 import { battleTooltipPortalKey, battleTooltipsDisabledKey } from '@/symbol/battleTooltip'
@@ -31,7 +32,6 @@ const portalScale = computed(() => battlePortal?.scale.value ?? 1)
 const blocked = inject(battleTooltipsDisabledKey, ref(false))
 const tooltipsDisabled = computed(() => props.disabled || blocked.value)
 const tapDuration = 4000
-const holdDelay = 500
 const releaseDuration = 1500
 const touch = ref(false)
 let closeTimer: ReturnType<typeof setTimeout> | undefined
@@ -202,7 +202,7 @@ function startPress(event: PointerEvent) {
     suppressClick = true
     showTooltip.value = true
     emit('update:show', true)
-  }, holdDelay)
+  }, LONG_PRESS_MS)
 }
 
 function movePress(event: PointerEvent) {

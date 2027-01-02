@@ -242,6 +242,39 @@
   scrollbar-width: auto;
   scrollbar-color: auto;
 }
+.seer-scroll--x {
+  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
+}
+@media (pointer: coarse) {
+  .seer-scroll.seer-scroll--x {
+    scrollbar-width: none;
+  }
+  .seer-scroll--x::-webkit-scrollbar {
+    display: none;
+  }
+}
+/* 仅在横向溢出时启用，滑到端点后露出完整的首尾项。 */
+@media (pointer: coarse) {
+  @supports (animation-timeline: scroll(self x)) {
+    .seer-scroll--strip {
+      animation: seer-strip-edges linear both;
+      animation-timeline: scroll(self x);
+    }
+  }
+}
+@keyframes seer-strip-edges {
+  from {
+    mask-image: linear-gradient(to right, black calc(100% - 18px), transparent);
+  }
+  1%,
+  99% {
+    mask-image: linear-gradient(to right, transparent, black 18px, black calc(100% - 18px), transparent);
+  }
+  to {
+    mask-image: linear-gradient(to right, transparent, black 18px);
+  }
+}
 .seer-scroll::-webkit-scrollbar {
   width: 14px;
   height: 12px;
@@ -336,7 +369,8 @@
 }
 .seer-select.seer-picker {
   width: 9em;
-  min-height: 34px;
+  align-self: center;
+  min-height: 1.8em;
   padding: 3px 34px 3px 6px;
   font: 1em var(--seer-body);
   text-align: center;

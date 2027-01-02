@@ -19,7 +19,13 @@ function open() {
 </script>
 
 <template>
-  <button type="button" class="support-open" :class="{ expedition, 'seer-glass exp-action': expedition }" aria-haspopup="dialog" @click="open">
+  <button
+    type="button"
+    class="support-open"
+    :class="{ expedition, 'seer-glass exp-action': expedition }"
+    aria-haspopup="dialog"
+    @click="open"
+  >
     <HeartIcon aria-hidden="true" />赞助与感谢
   </button>
   <Teleport to="body">
@@ -105,6 +111,8 @@ function open() {
 }
 button.support-open {
   place-self: center;
+}
+.support-open:not(.expedition) {
   cursor: pointer;
   min-height: 44px;
   padding: 8px 14px;
@@ -113,13 +121,8 @@ button.support-open {
   font-weight: 600;
   color: #9f2854;
 }
-.support-open:hover {
+.support-open:not(.expedition):hover {
   background: #fff1f4;
-}
-button.support-open.expedition {
-  color: #fff2db;
-  border: 1px solid #ffffff42;
-  background: #071b30d9;
 }
 .support-open svg,
 .support-dialog svg {

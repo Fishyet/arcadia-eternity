@@ -5,7 +5,7 @@
   </el-card>
 
   <!-- 主要内容 -->
-  <div v-else ref="editorRoot" class="team-editor seer-controls" :class="{ 'min-h-screen': !compact }">
+  <div v-else ref="editorRoot" class="team-editor seer-controls seer-scan" :class="{ 'min-h-screen': !compact }">
     <!-- 头部信息栏 -->
     <header v-if="!compact" class="editor-header" :inert="environmentBusy">
       <div class="head-inner">
@@ -766,7 +766,8 @@
 
 <style scoped>
 .team-editor {
-  background: repeating-linear-gradient(transparent 0 9px, #30dafa0d 9px 10px), var(--seer-ink);
+  --seer-scan-ink: #30dafa0d;
+  background-color: var(--seer-ink);
   color: var(--el-text-color-primary);
   font-variant-numeric: tabular-nums;
   --el-card-padding: 14px;

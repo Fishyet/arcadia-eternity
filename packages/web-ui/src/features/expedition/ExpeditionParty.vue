@@ -33,7 +33,12 @@ function elements(id: string) {
 </script>
 
 <template>
-  <div class="party-strip seer-scroll" :class="{ compact }" role="group" aria-label="当前队伍">
+  <div
+    class="party-strip seer-scroll seer-scroll--x seer-scroll--strip"
+    :class="{ compact }"
+    role="group"
+    aria-label="当前队伍"
+  >
     <button
       v-for="m in members"
       :key="m.id + m.species"
@@ -43,12 +48,7 @@ function elements(id: string) {
       type="button"
       @click="emit('select', m.id)"
     >
-      <PetIcon
-        class="party-avatar"
-        aria-hidden="true"
-        :species="data.getSpecies(m.species)"
-        :id="data.getSpecies(m.species)?.num"
-      />
+      <PetIcon class="party-avatar" aria-hidden="true" :species="data.getSpecies(m.species)" />
       <span
         ><b>
           <Flag v-if="!compact && openers.includes(m)" aria-hidden="true" />
@@ -197,6 +197,14 @@ function elements(id: string) {
   font-size: 0.8rem;
 }
 
+@media (pointer: coarse) {
+  .party-strip {
+    scroll-snap-type: x proximity;
+  }
+  .party-strip button {
+    scroll-snap-align: start;
+  }
+}
 @container (width < 390px) {
   .party-strip.compact small {
     font-size: 0.72rem;

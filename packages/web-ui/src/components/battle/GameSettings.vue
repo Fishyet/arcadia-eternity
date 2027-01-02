@@ -31,6 +31,7 @@ function show() {
     <SeerButton
       variant="glass"
       class="gear"
+      icon-only
       aria-label="游戏设置"
       title="游戏设置"
       aria-haspopup="dialog"
@@ -41,7 +42,7 @@ function show() {
   </slot>
   <SeerDialog v-if="open" title="游戏设置" close-label="关闭设置" class="preferences" @close="open = false">
     <div class="sheet">
-      <div class="sound seer-inset seer-scan">
+      <div class="settings-group seer-inset seer-scan">
         <label class="seer-field master"
           >全部静音<input type="checkbox" class="seer-switch" v-model="settings.mute"
         /></label>
@@ -61,17 +62,17 @@ function show() {
           <SeerRange v-if="audio.adjustable" v-model="settings[channel.volume]" :aria-label="channel.label + '音量'" />
         </div>
       </div>
+      <div v-if="switches" class="settings-group seer-inset seer-scan" role="group" aria-label="单打规则">
+        <div class="seer-field master">单打规则 · 下一场生效</div>
+        <label class="seer-field"
+          >击破奖励换宠<input type="checkbox" class="seer-switch" v-model="switches.allowFaintSwitch"
+        /></label>
+        <label class="seer-field"
+          >击破后换宠时选招<input type="checkbox" class="seer-switch" v-model="switches.simultaneousSwitchSkills"
+        /></label>
+      </div>
       <div class="options">
         <slot />
-        <fieldset v-if="switches" class="seer-inset">
-          <legend>单打规则 · 下一场生效</legend>
-          <label class="seer-field"
-            >击破奖励换宠<input type="checkbox" class="seer-switch" v-model="switches.allowFaintSwitch"
-          /></label>
-          <label class="seer-field"
-            >击破后换宠时选招<input type="checkbox" class="seer-switch" v-model="switches.simultaneousSwitchSkills"
-          /></label>
-        </fieldset>
         <label class="seer-field"
           >性格译名<SeerSelect v-model="natureTranslation">
             <option value="seer2">赛尔号 2</option>
@@ -102,18 +103,8 @@ function show() {
   </SeerDialog>
 </template>
 <style scoped>
-.battle-theme button.gear {
-  display: inline-grid;
-  place-items: center;
-  font: inherit;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  cursor: pointer;
-}
-.gear svg {
-  width: 23px;
-  height: 23px;
+.gear {
+  --button-height: var(--seer-control-height, 44px);
 }
 .preferences {
   --seer-dialog-width: 382px;
@@ -122,7 +113,7 @@ function show() {
   display: grid;
   gap: 12px;
 }
-.sound {
+.settings-group {
   padding: 2px 12px 6px;
   --seer-scan-ink: #37c9f509;
 }
@@ -131,10 +122,10 @@ function show() {
   min-height: 44px;
 }
 .master,
-.sound output {
+output {
   color: var(--seer-light);
 }
-.sound output {
+output {
   font-variant-numeric: tabular-nums;
   margin-left: 6px;
 }

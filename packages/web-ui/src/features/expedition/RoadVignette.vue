@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vSwipe } from './swipe'
 import SeerButton from '@/components/SeerButton.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import ExpeditionImage from './ExpeditionImage.vue'
@@ -41,7 +42,9 @@ onMounted(() => {
   if (props.interactive) panel.value?.focus({ preventScroll: true })
 })
 async function turn(offset: number) {
-  line.value += offset
+  const target = line.value + offset
+  if (target < 0 || target >= pages.value.length) return
+  line.value = target
   await nextTick()
   panel.value?.focus()
 }
@@ -109,18 +112,16 @@ const { url: aura } = useMediaImage(
     <PartnerArt v-else-if="cast.length" class="speaker" :species="cast[0]" />
     <div class="dialogue">
       <ExpeditionImage v-if="scene.prop && !framed" class="relic" :asset="scene.prop" alt="" />
-      <div class="dialogue-copy" :class="{ 'seer-window seer-window--metal': fullscreen }">
+      <div class="dialogue-copy" :class="{ 'seer-window seer-window--metal seer-scan seer-scan--soft': fullscreen }">
         <ExpeditionImage v-if="scene.prop && framed" class="relic" :asset="scene.prop" alt="" />
         <h3>{{ title }}</h3>
         <span v-if="speakerName" class="nameplate">{{ speakerName }}</span>
-        <p v-if="pages.length" aria-live="polite">{{ pages[line] }}</p>
+        <p v-if="pages.length" v-swipe="turn" aria-live="polite" @click="turn(1)">{{ pages[line] }}</p>
         <div v-if="pages.length > 1" class="dialogue-nav">
           <button class="seer-btn seer-btn--clear" type="button" :disabled="line === 0" @click="turn(-1)">
             上一句
           </button>
-          <SeerButton v-if="line < pages.length - 1" variant="reflect" @click="turn(1)">
-            下一句
-          </SeerButton>
+          <SeerButton v-if="line < pages.length - 1" variant="reflect" @click="turn(1)"> 下一句 </SeerButton>
         </div>
         <template v-if="showOptionsImmediately || line >= pages.length - 1">
           <slot name="conditions" />
@@ -400,7 +401,6 @@ h3 {
   margin-inline: auto;
   padding: clamp(12px, 2vw, 24px);
   --seer-surface: #040e1a;
-  background: var(--seer-wash), repeating-linear-gradient(transparent 0 10px, #2edfff10 10px 11px), var(--seer-surface);
 }
 .fullscreen h3 {
   font: 1.38em/1.35 var(--seer-title);

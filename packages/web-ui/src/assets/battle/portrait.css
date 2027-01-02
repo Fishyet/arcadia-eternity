@@ -76,11 +76,11 @@
   position: absolute;
   height: var(--status-height);
 }
-.battle-portrait .battle-hud > [data-battle-status="right"] {
+.battle-portrait .battle-hud > [data-battle-status='right'] {
   top: var(--header-height);
   right: var(--status-inset);
 }
-.battle-portrait .battle-hud > [data-battle-status="left"] {
+.battle-portrait .battle-hud > [data-battle-status='left'] {
   bottom: 0;
   left: var(--status-inset);
 }
@@ -347,95 +347,4 @@
 }
 .battle-portrait.battle-doubles .battle-feedback {
   top: var(--status-bottom);
-}
-
-.drawer-enter-active,
-.drawer-leave-active {
-  transition: opacity var(--slide-time) ease;
-}
-.drawer-enter-active {
-  --slide-time: 230ms;
-}
-.drawer-leave-active {
-  --slide-time: 170ms;
-}
-.drawer-enter-active .portrait-sheet,
-.drawer-leave-active .portrait-sheet {
-  transition: transform var(--slide-time) cubic-bezier(0.2, 0.72, 0.22, 1);
-}
-.drawer-enter-from,
-.drawer-leave-to {
-  opacity: 0;
-}
-.drawer-enter-from .portrait-sheet,
-.drawer-leave-to .portrait-sheet {
-  transform: translateY(100%);
-}
-.portrait-shade {
-  position: absolute;
-  inset: 0;
-  z-index: 95;
-  display: flex;
-  align-items: end;
-  justify-content: center;
-  background: linear-gradient(transparent 24%, #00091890);
-}
-.portrait-sheet {
-  --close-space: 32px;
-  width: min(100%, 420px);
-  display: flex;
-  flex-direction: column;
-  max-height: calc(100% - 12px);
-  position: relative;
-  outline: none;
-  overflow: hidden;
-  padding-bottom: 8px;
-  border: 1px solid #54dbea;
-  border-bottom: 0;
-  border-radius: 18px 18px 0 0;
-  background: var(--seer-deep);
-  box-shadow:
-    0 -4px 11px #0007,
-    inset 0 2px #b7f9ff78,
-    inset 0 5px #152d45;
-  font: 13px/1.55 var(--battle-body);
-  color: #e4f6ff;
-}
-.portrait-sheet .grip {
-  flex: none;
-  width: 100%;
-  height: 22px;
-  touch-action: none;
-  cursor: ns-resize;
-}
-.portrait-sheet .grip:after {
-  content: '';
-  display: block;
-  margin: auto;
-  width: 44px;
-  height: 4px;
-  border-radius: 4px;
-  background: #b5edff;
-}
-.portrait-sheet .close-sheet,
-.portrait-sheet .back {
-  position: absolute;
-  top: 17px;
-  right: 6px;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  z-index: 3;
-  color: #79eeff;
-  font-size: 32px;
-}
-.portrait-sheet .close-sheet svg {
-  width: 28px;
-  height: 28px;
-}
-.portrait-sheet .back {
-  left: 1px;
-  right: auto;
-  line-height: 1;
 }

@@ -15,7 +15,6 @@ const props = withDefaults(
     isUnknown?: boolean
   }>(),
   {
-    id: 999,
     reverse: false,
     isUnknown: false,
   },
@@ -78,7 +77,7 @@ watch(() => props.isUnknown, checkImage)
 <template>
   <div
     :style="{ backgroundImage: placeholder ? undefined : `url(${effectiveUrl})` }"
-    :aria-label="`Pet icon ${id}`"
+    :aria-label="`Pet icon ${id ?? species?.num ?? 999}`"
     role="img"
     class="pet-icon"
     :class="{ reverse, 'seer-unknown-pet': placeholder }"

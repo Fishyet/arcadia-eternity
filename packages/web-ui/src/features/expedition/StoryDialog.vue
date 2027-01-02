@@ -46,11 +46,7 @@ function confirm() {
         :aria-pressed="draft === s.id"
         @click="draft = s.id"
       >
-        <PetIcon
-          aria-hidden="true"
-          :species="data.getSpecies(s.final.species)"
-          :id="data.getSpecies(s.final.species)?.num"
-        />
+        <PetIcon aria-hidden="true" :species="data.getSpecies(s.final.species)" />
         <span
           ><b>{{ world.name(s.final.species) }}</b
           ><span class="title">{{ s.title }}</span>

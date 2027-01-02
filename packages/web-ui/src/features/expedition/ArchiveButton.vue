@@ -7,6 +7,7 @@ import type { ExpeditionContent, Profile, Run } from '@arcadia-eternity/expediti
 import StatisticsPage from './StatisticsPage.vue'
 import { Histogram, Collection, ArrowLeft } from '@element-plus/icons-vue'
 import ExpeditionTypeChart from './ExpeditionTypeChart.vue'
+import SeerButton from '@/components/SeerButton.vue'
 import ArchiveGuide from './ArchiveGuide.vue'
 import ArchiveItems from './ArchiveItems.vue'
 import { expeditionDeveloperMode } from './expeditionConsole'
@@ -39,9 +40,11 @@ async function open() {
 }
 </script>
 <template>
-  <button
-    class="archive-open seer-glass exp-action"
-    :class="{ compact, 'camp-guide': !compact }"
+  <SeerButton
+    variant="glass"
+    :icon-only="compact"
+    class="archive-open"
+    :class="{ 'camp-guide': !compact }"
     aria-haspopup="dialog"
     :aria-label="statistics ? '远征统计' : '远征图鉴'"
     @click="open"
@@ -49,12 +52,12 @@ async function open() {
     <Histogram v-if="statistics" aria-hidden="true" /><Collection v-else aria-hidden="true" /><span v-if="!compact">{{
       statistics ? '远征统计' : '远征图鉴'
     }}</span>
-  </button>
+  </SeerButton>
   <Teleport to="body">
     <dialog
       v-if="visible"
       ref="dialog"
-      class="battle-theme field-book"
+      class="battle-theme field-book seer-scan"
       :aria-label="statistics ? '远征统计' : '远征图鉴'"
       @close="visible = false"
     >
@@ -92,16 +95,15 @@ async function open() {
 </template>
 <style scoped>
 .archive-open {
+  --button-height: var(--seer-control-height, 44px);
+}
+.camp-guide {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
 }
-.archive-open.compact {
-  width: 44px;
-  padding-block: 0;
-}
-.archive-open svg {
+.camp-guide svg {
   width: 1.2em;
   height: 1.2em;
 }

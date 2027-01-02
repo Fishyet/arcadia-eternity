@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SeerButton from '@/components/SeerButton.vue'
 import { isStaticMode } from '@/utils/env'
 import { computed, inject, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { nanoid } from 'nanoid'
@@ -321,135 +322,152 @@ async function importFile(event: Event) {
     <Cloudy aria-hidden="true" />
     <b v-if="status" class="sync-status">!</b>
   </button>
-  <dialog ref="dialog" class="cloud-archive" aria-label="云存档" @cancel.prevent="!busy && close()">
-    <h2>云存档</h2>
-    <router-link v-if="auth && !isStaticMode && !busy" class="underline" to="/account?returnTo=expedition">
-      {{ auth.isAccount ? '我的账号' : '前往登录' }}
-    </router-link>
-    <p v-if="busy" role="status">同步中…</p>
-    <p v-else-if="pasteState === 'pending'" role="status">正在读取剪贴板…</p>
-    <footer v-else-if="pasteState === 'manual'" class="file-actions">
-      <textarea ref="pasteField" aria-label="存档文本" placeholder="请手动粘贴存档文本" rows="4" spellcheck="false" />
-      <span v-if="message" role="status">{{ message }}</span>
-      <button @click="cancelPaste">取消</button>
-      <button @click="previewPaste(pasteField?.value ?? '')">导入存档</button>
-    </footer>
-    <template v-else-if="selected">
-      <p>
-        恢复到本机 v{{ selected.save.sequence }} 将替换当前进度并暂停自动同步。{{ migrationWarning(selected.losses) }}
-      </p>
-      <footer>
-        <button class="seer-glass exp-action" @click="selected = undefined">取消</button>
-        <button class="seer-glass exp-action" @click="confirm">确认恢复</button>
-      </footer>
-    </template>
-    <template v-else-if="importCandidate">
-      <p>
-        导入存档将替换本机进度、历史和探索存档{{
-          toy && store.owner.account === toyGuest ? '' : '，并暂停自动同步'
-        }}。{{ migrationWarning(importCandidate.losses) }}
-      </p>
-      <footer>
-        <button class="seer-glass exp-action" @click="importCandidate = undefined">取消</button>
-        <button class="seer-glass exp-action" @click="confirm">确认导入</button>
-      </footer>
-    </template>
-    <template v-else-if="history">
-      <h3>本机历史</h3>
-      <p v-if="!history.length">暂无可恢复版本</p>
-      <section v-for="item in history" :key="item.save.sequence">
-        <b>v{{ item.save.sequence }}</b>
-        <span
-          >{{
-            item.backup === 'merge'
-              ? '合并前'
-              : item.backup === 'download'
-                ? '云端恢复前'
-                : item.backup
-                  ? '本机回退前'
-                  : ''
-          }}
-          {{ item.save.campaign.attempts }} 次探索 · {{ expeditionSlots(item.save).length }} 个存档</span
-        >
-        <button class="seer-glass exp-action" @click="selected = item">恢复</button>
-        <time>{{ new Date(item.time).toLocaleString() }}</time>
-      </section>
-    </template>
-    <template v-else-if="guest && action === 'migrate'">
-      <p>访客进度将转入当前 Toy 账号的本机档案，访客档案将重置。{{ migrationWarning(guest.losses) }}</p>
-      <footer>
-        <button class="seer-glass exp-action" @click="action = undefined">取消</button>
-        <button class="seer-glass exp-action" @click="confirm">确认迁移</button>
-      </footer>
-    </template>
-    <p v-else-if="message" role="status">{{ message }}</p>
-    <template v-else-if="slot">
-      <p v-if="slot.decision === 'conflict'">请选择要保留的存档</p>
-      <p v-else-if="slot.decision === 'unbound' || (!toy && !slot.revision)">首次上传后自动同步</p>
-      <section v-for="(row, i) in rows" :key="i">
-        <b>{{ i ? '云端' : '本机' }}{{ i && slot.revision ? ' v' + slot.revision : '' }}</b>
-        <template v-if="row">
-          <span
-            >{{ Object.keys(row.campaign.profile.collection).filter(id => !content.find(id)?.archived).length }} 种 ·
-            {{ row.campaign.profile.eggs.length }} 个蛋 · {{ row.campaign.profile.clears }} 次通关</span
-          >
-          <span>{{ expeditionSlots(row).length }} 个探索存档</span>
-          <time v-if="i && slot.updatedAt">{{ new Date(slot.updatedAt).toLocaleString() }}</time>
-        </template>
-        <span v-else>{{ slot.unreadable ? '无法读取云端存档' : '暂无存档' }}</span>
-      </section>
-      <p v-if="action === 'download'">
-        将恢复云端的收藏、统计进度和探索存档，本机历史会保留。{{ migrationWarning(slot.losses) }}
-      </p>
-      <p v-else-if="action === 'upload' && slot.revision">将覆盖云端的收藏、统计进度和探索存档。</p>
-      <p v-else-if="action === 'merge'">合并后将自动同步到云端。</p>
-      <footer v-if="action">
-        <button class="seer-glass exp-action" @click="action = undefined">取消</button>
-        <button class="seer-glass exp-action" @click="confirm">
-          {{ action === 'merge' ? '确认合并' : action === 'upload' ? '确认上传' : '确认恢复' }}
-        </button>
-      </footer>
-      <footer v-else>
-        <button class="seer-glass exp-action" v-if="slot.decision === 'merge'" @click="action = 'merge'">
-          合并进度
-        </button>
-        <button class="seer-glass exp-action" @click="action = 'upload'">存入云端</button>
-        <button class="seer-glass exp-action" :disabled="!slot.remote" @click="action = 'download'">恢复到本机</button>
-      </footer>
-    </template>
-    <button class="seer-glass exp-action" v-if="guest && !importActive && !busy && !action" @click="action = 'migrate'">
-      迁移访客进度
-    </button>
-    <button
-      v-if="toy && store.owner.account !== toyGuest && !importActive && !history && !action && (!busy || !slot)"
-      class="close seer-glass exp-action"
-      @click="versions"
-    >
-      本机历史
-    </button>
-    <button v-if="!action && !selected && (!busy || !slot)" class="close seer-glass exp-action" @click="close">
-      关闭
-    </button>
-    <footer v-if="!busy && !importActive && !selected && !action && !history" class="file-actions">
-      <button class="seer-glass exp-action" @click="exportLocal">导出本机存档</button>
-      <button class="seer-glass exp-action" @click="chooseImport">导入存档文件</button>
-      <button class="seer-glass exp-action" :disabled="copyState === 'pending'" @click="copyLocal">复制本机存档</button>
-      <button class="seer-glass exp-action" @click="importClipboard">从剪贴板导入</button>
-      <span v-if="copyState === 'copied'" role="status">本机存档已复制到剪贴板</span>
-      <template v-else-if="typeof copyState === 'object'">
-        <span role="status">请长按文本，手动复制存档</span>
+  <dialog
+    ref="dialog"
+    class="cloud-archive seer-dialog seer-window seer-window--metal seer-ui seer-controls"
+    aria-label="云存档"
+    @cancel.prevent="!busy && close()"
+  >
+    <header class="seer-console">
+      <h2 class="seer-title">云存档</h2>
+      <button class="seer-btn seer-btn--close" aria-label="关闭云存档" :disabled="busy" @click="close"></button>
+    </header>
+    <div class="seer-dialog-body seer-scroll">
+      <p v-if="status && !busy && !message" class="seer-notice">{{ status }}</p>
+      <router-link v-if="auth && !isStaticMode && !busy" class="underline" to="/account?returnTo=expedition">
+        {{ auth.isAccount ? '我的账号' : '前往登录' }}
+      </router-link>
+      <p v-if="busy" role="status">同步中…</p>
+      <p v-else-if="pasteState === 'pending'" role="status">正在读取剪贴板…</p>
+      <footer v-else-if="pasteState === 'manual'" class="file-actions">
         <textarea
           class="seer-input seer-scroll"
-          ref="copyField"
-          aria-label="本机存档文本"
-          :value="copyState.text"
-          readonly
-          rows="3"
+          ref="pasteField"
+          aria-label="存档文本"
+          placeholder="请手动粘贴存档文本"
+          rows="4"
+          spellcheck="false"
         />
-        <button class="seer-glass exp-action" @click="selectSave">全选</button>
+        <span v-if="message" role="status">{{ message }}</span>
+        <SeerButton variant="reflect" @click="cancelPaste">取消</SeerButton>
+        <SeerButton variant="reflect" tone="gold" @click="previewPaste(pasteField?.value ?? '')">导入存档</SeerButton>
+      </footer>
+      <template v-else-if="selected">
+        <p>
+          恢复到本机 v{{ selected.save.sequence }} 将替换当前进度并暂停自动同步。{{ migrationWarning(selected.losses) }}
+        </p>
+        <footer>
+          <SeerButton variant="reflect" @click="selected = undefined">取消</SeerButton>
+          <SeerButton variant="reflect" tone="gold" @click="confirm">确认恢复</SeerButton>
+        </footer>
       </template>
-    </footer>
-    <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="importFile" />
+      <template v-else-if="importCandidate">
+        <p>
+          导入存档将替换本机进度、历史和探索存档{{
+            toy && store.owner.account === toyGuest ? '' : '，并暂停自动同步'
+          }}。{{ migrationWarning(importCandidate.losses) }}
+        </p>
+        <footer>
+          <SeerButton variant="reflect" @click="importCandidate = undefined">取消</SeerButton>
+          <SeerButton variant="reflect" tone="gold" @click="confirm">确认导入</SeerButton>
+        </footer>
+      </template>
+      <template v-else-if="history">
+        <h3>本机历史</h3>
+        <p v-if="!history.length">暂无可恢复版本</p>
+        <section v-for="item in history" :key="item.save.sequence">
+          <b>v{{ item.save.sequence }}</b>
+          <span
+            >{{
+              item.backup === 'merge'
+                ? '合并前'
+                : item.backup === 'download'
+                  ? '云端恢复前'
+                  : item.backup
+                    ? '本机回退前'
+                    : ''
+            }}
+            {{ item.save.campaign.attempts }} 次探索 · {{ expeditionSlots(item.save).length }} 个存档</span
+          >
+          <SeerButton variant="clear" @click="selected = item">恢复</SeerButton>
+          <time>{{ new Date(item.time).toLocaleString() }}</time>
+        </section>
+      </template>
+      <template v-else-if="guest && action === 'migrate'">
+        <p>访客进度将转入当前 Toy 账号的本机档案，访客档案将重置。{{ migrationWarning(guest.losses) }}</p>
+        <footer>
+          <SeerButton variant="reflect" @click="action = undefined">取消</SeerButton>
+          <SeerButton variant="reflect" tone="gold" @click="confirm">确认迁移</SeerButton>
+        </footer>
+      </template>
+      <p v-else-if="message" role="status">{{ message }}</p>
+      <template v-else-if="slot">
+        <p v-if="slot.decision === 'conflict'">请选择要保留的存档</p>
+        <p v-else-if="slot.decision === 'unbound' || (!toy && !slot.revision)">首次上传后自动同步</p>
+        <section v-for="(row, i) in rows" :key="i">
+          <b>{{ i ? '云端' : '本机' }}{{ i && slot.revision ? ' v' + slot.revision : '' }}</b>
+          <template v-if="row">
+            <span
+              >{{ Object.keys(row.campaign.profile.collection).filter(id => !content.find(id)?.archived).length }} 种 ·
+              {{ row.campaign.profile.eggs.length }} 个蛋 · {{ row.campaign.profile.clears }} 次通关</span
+            >
+            <span>{{ expeditionSlots(row).length }} 个探索存档</span>
+            <time v-if="i && slot.updatedAt">{{ new Date(slot.updatedAt).toLocaleString() }}</time>
+          </template>
+          <span v-else>{{ slot.unreadable ? '无法读取云端存档' : '暂无存档' }}</span>
+        </section>
+        <p v-if="action === 'download'">
+          将恢复云端的收藏、统计进度和探索存档，本机历史会保留。{{ migrationWarning(slot.losses) }}
+        </p>
+        <p v-else-if="action === 'upload' && slot.revision">将覆盖云端的收藏、统计进度和探索存档。</p>
+        <p v-else-if="action === 'merge'">合并后将自动同步到云端。</p>
+        <footer v-if="action">
+          <SeerButton variant="reflect" @click="action = undefined">取消</SeerButton>
+          <SeerButton variant="reflect" tone="gold" @click="confirm">
+            {{ action === 'merge' ? '确认合并' : action === 'upload' ? '确认上传' : '确认恢复' }}
+          </SeerButton>
+        </footer>
+        <footer v-else>
+          <SeerButton variant="clear" v-if="slot.decision === 'merge'" @click="action = 'merge'"> 合并进度 </SeerButton>
+          <SeerButton variant="clear" @click="action = 'upload'">存入云端</SeerButton>
+          <SeerButton variant="clear" :disabled="!slot.remote" @click="action = 'download'">恢复到本机</SeerButton>
+        </footer>
+      </template>
+      <SeerButton variant="clear" v-if="guest && !importActive && !busy && !action" @click="action = 'migrate'">
+        迁移访客进度
+      </SeerButton>
+      <SeerButton
+        variant="clear"
+        v-if="toy && store.owner.account !== toyGuest && !importActive && !history && !action && (!busy || !slot)"
+        class="close"
+        @click="versions"
+      >
+        本机历史
+      </SeerButton>
+      <SeerButton variant="clear" v-if="!action && !selected && (!busy || !slot)" class="close" @click="close">
+        关闭
+      </SeerButton>
+      <footer v-if="!busy && !importActive && !selected && !action && !history" class="file-actions">
+        <SeerButton variant="clear" @click="exportLocal">导出本机存档</SeerButton>
+        <SeerButton variant="clear" @click="chooseImport">导入存档文件</SeerButton>
+        <SeerButton variant="clear" :disabled="copyState === 'pending'" @click="copyLocal">复制本机存档</SeerButton>
+        <SeerButton variant="clear" @click="importClipboard">从剪贴板导入</SeerButton>
+        <span v-if="copyState === 'copied'" role="status">本机存档已复制到剪贴板</span>
+        <template v-else-if="typeof copyState === 'object'">
+          <span role="status">请长按文本，手动复制存档</span>
+          <textarea
+            class="seer-input seer-scroll"
+            ref="copyField"
+            aria-label="本机存档文本"
+            :value="copyState.text"
+            readonly
+            rows="3"
+          />
+          <SeerButton variant="clear" @click="selectSave">全选</SeerButton>
+        </template>
+      </footer>
+      <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="importFile" />
+    </div>
   </dialog>
 </template>
 <style scoped>
@@ -472,27 +490,9 @@ async function importFile(event: Event) {
   width: 24px;
   height: 24px;
 }
-dialog {
-  margin: auto;
-  width: min(95vw, 440px);
-  max-height: 90dvh;
-  padding: 22px;
-  color: #f6fbff;
-  background: linear-gradient(#1f4865, #08192b);
-  border: 2px solid #69bace;
-  border-radius: 16px;
-}
-dialog::backdrop {
-  background: #020c20bf;
-}
-h2 {
-  font-size: 1.45rem;
-  font-weight: 900;
-  margin-bottom: 16px;
-}
 section {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
   padding: 12px 0;
@@ -519,20 +519,17 @@ p {
 .close {
   margin-top: 16px;
 }
-.file-actions button {
-  padding-inline: 10px;
+.cloud-archive .seer-dialog-body .seer-btn {
+  min-height: 40px;
+}
+.file-actions .seer-btn {
+  flex: 1 1 42%;
 }
 .file-actions span,
 .file-actions textarea {
   width: 100%;
 }
 .file-actions textarea {
-  padding: 8px;
-  border: 1px solid #8ea7be;
-  border-radius: 8px;
-  background: #06182c;
-  color: #f6fbff;
-  text-align: left;
   -webkit-user-select: text;
   user-select: text;
 }

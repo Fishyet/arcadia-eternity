@@ -47,6 +47,7 @@ import { deferAppUpdate } from '@/app/registerWorker'
 import { useBattleStore } from '@/stores/battle'
 import { BattleMessageType, type RegisteredActionSelection } from '@arcadia-eternity/const'
 import ItemTray from './ItemTray.vue'
+import { Z_INDEX } from '@/constants/zIndex'
 import CapsuleFlight from './CapsuleFlight.vue'
 import CaptureBackdrop from './CaptureBackdrop.vue'
 import { useCapsuleFlight } from './useCapsuleFlight'
@@ -263,6 +264,22 @@ const bossSegments = computed(() => {
 })
 const sceneBackground = expeditionBackground(departure.run)
 const stock = computed(() => store.currentPlayer && inventory(store.currentPlayer))
+const resultCommand = computed(() => {
+  const phase = save.value.campaign.run?.phase
+  if (phase?.kind !== 'capture' || hatches.value.length || farewell.value) return
+  return { id: 'capture', icon: 'capsule', label: '捕捉', actionLabel: phase.attempt ? '捕捉失败' : undefined } as const
+})
+const showCatchHint = computed(() => {
+  const phase = save.value.campaign.run?.phase
+  return (
+    screen.value?.showBattleEndUI &&
+    encounter?.kind === 'leader' &&
+    resultCommand.value &&
+    phase?.kind === 'capture' &&
+    phase.attempt === 0 &&
+    !flight.value
+  )
+})
 const tabs = computed(() => {
   if (!stock.value?.present || !capsuleChoices.some(i => stock.value?.count(i.key))) return []
   // A doubles throw takes both actions. Only the first decision may offer it,
@@ -476,9 +493,9 @@ onBeforeUnmount(() => {
     </RoadVignette>
     <CaptureDock
       v-else-if="save.campaign.run && ['capture', 'recruit'].includes(save.campaign.run.phase.kind)"
-      :portrait="portrait"
       :busy="busy"
       :run="save.campaign.run"
+      :portrait="portrait"
       :content="content"
       @throw="throwCapsule"
       @pass="pass"
@@ -506,6 +523,7 @@ onBeforeUnmount(() => {
     v-bind="$attrs"
     :inert="!!settledTarget && showInterlude"
     :command-tabs="tabs"
+    :result-command="resultCommand"
     :skip-knockout="skipKnockout"
     :spectator-mode="!!arena"
     :fast-playback="fastPlayback"
@@ -552,9 +570,23 @@ onBeforeUnmount(() => {
         >
         <small v-if="departure.run.story === 'stargazer' && battleNumber === 60 && boss?.field">{{ boss.field }}</small>
         <progress v-else-if="!friendlyName" aria-label="远征战次" :value="battleNumber" :max="standardLength" />
-        <button class="chart-open" aria-label="属性克制表" aria-haspopup="dialog" @click="openChart">克制表</button>
+        <SeerButton
+          variant="clear"
+          size="small"
+          class="chart-open"
+          aria-label="属性克制表"
+          aria-haspopup="dialog"
+          @click="openChart"
+        >
+          克制表
+        </SeerButton>
         <Teleport to="body">
-          <dialog ref="chart" class="battle-theme field-book" aria-label="属性克制表" @close="chartOpen = false">
+          <dialog
+            ref="chart"
+            class="battle-theme field-book seer-scan"
+            aria-label="属性克制表"
+            @close="chartOpen = false"
+          >
             <header>
               <SeerButton variant="glass" @click="chart?.close()">返回战斗</SeerButton>
               <h1>属性克制表</h1>
@@ -564,8 +596,10 @@ onBeforeUnmount(() => {
         </Teleport>
       </div>
     </template>
-    <template #commands="{ tab, actions, submit, close, portrait }">
+    <template #commands="{ tab, actions, submit, close, portrait, result }">
+      <Outcome v-if="result" :portrait="portrait" />
       <ItemTray
+        v-else
         :key="tab"
         :portrait="portrait"
         :items="items(actions)"
@@ -596,11 +630,44 @@ onBeforeUnmount(() => {
   <Teleport v-if="arena?.id === 's20' && ready && flightTarget && !showInterlude && !skipping" :to="flightTarget">
     <CourtyardGrill :taken="grillTaken" :fast="fastPlayback" />
   </Teleport>
+  <Teleport v-if="showCatchHint && flightTarget" :to="flightTarget">
+    <div class="capture-hint" role="status" :style="{ zIndex: Z_INDEX.KO_BANNER }">
+      <span class="sr-only">趁现在！捕捉它！</span>
+    </div>
+  </Teleport>
   <Teleport v-if="flight && flightTarget" :to="flightTarget">
     <CapsuleFlight v-bind="flight" @done="done" />
   </Teleport>
 </template>
 <style scoped>
+/* UI_FightCatchHint: y = 128 + 20.7 on the 1200 × 660 stage. */
+.capture-hint {
+  position: absolute;
+  pointer-events: none;
+  top: 208px;
+  left: 50%;
+  translate: -50% 0;
+  width: 271px;
+  aspect-ratio: 203.2 / 61.5;
+  background: url('@/assets/battle/effects/catch-hint.svg') center top / 100% 200% no-repeat;
+  animation: catch-hint 2.25s step-end forwards;
+}
+.battle-portrait .capture-hint {
+  width: 440px;
+}
+/* 28 + 26 frames at 24 fps, followed by the empty keyframe. */
+@keyframes catch-hint {
+  0% {
+    background-position-y: top;
+  }
+  51.851852% {
+    background-position-y: bottom;
+  }
+  100% {
+    visibility: hidden;
+  }
+}
+
 .corner {
   position: absolute;
   bottom: 0;
@@ -715,12 +782,7 @@ onBeforeUnmount(() => {
 }
 .chart-open {
   pointer-events: auto;
-  cursor: pointer;
-  border: 1px solid #648ba5;
-  border-radius: 6px;
-  color: #daefff;
-  padding: 2px 6px;
-  background: #12324b;
+  padding-inline: 0.45em;
 }
 .expedition-progress small {
   color: #d2dce5;

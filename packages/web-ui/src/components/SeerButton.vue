@@ -5,6 +5,7 @@ defineProps<{
   variant?: 'outline' | 'clear' | 'reflect' | 'glass' | 'amber'
   tone?: 'gold' | 'cyan'
   size?: 'small' | 'default' | 'large'
+  iconOnly?: boolean
   disabled?: boolean
   loading?: boolean
   nativeType?: 'button' | 'submit' | 'reset'
@@ -13,20 +14,21 @@ defineProps<{
 
 <template>
   <button
-    v-if="variant"
+    v-if="variant || iconOnly"
     :type="nativeType ?? 'button'"
-    :class="variant === 'glass' ? 'seer-glass' : [
-      'seer-btn',
-      variant !== 'outline' && 'seer-btn--' + variant,
-      tone === 'gold' && 'seer-btn--gold',
-    ]"
+    :class="
+      variant === 'glass'
+        ? 'seer-glass'
+        : ['seer-btn', variant && variant !== 'outline' && 'seer-btn--' + variant, tone === 'gold' && 'seer-btn--gold']
+    "
     :data-size="size"
+    :data-icon-only="iconOnly || undefined"
     :disabled="disabled || loading"
     :aria-busy="loading || undefined"
   >
     <slot v-if="loading" name="loading"><Loading class="is-loading" width="1em" /></slot>
     <slot v-else name="icon" />
-    <slot />
+    <slot v-if="!iconOnly || !loading" />
   </button>
   <ElButton
     v-else

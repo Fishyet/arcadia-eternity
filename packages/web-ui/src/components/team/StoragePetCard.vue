@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LONG_PRESS_MS } from '@/constants/interaction'
 import { computed, ref } from 'vue'
 import { onLongPress } from '@vueuse/core'
 import type { PetOrigin } from '@arcadia-eternity/local-profile'
@@ -36,7 +37,7 @@ onLongPress(
     emit('menu', new MouseEvent('contextmenu', { clientX: window.innerWidth / 2, clientY: window.innerHeight / 2 }))
     if (typeof navigator.vibrate === 'function') navigator.vibrate(50)
   },
-  { delay: 600 },
+  { delay: LONG_PRESS_MS },
 )
 
 let lastTap: number | undefined

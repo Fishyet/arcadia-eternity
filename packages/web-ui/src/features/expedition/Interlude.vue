@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SeerButton from '@/components/SeerButton.vue'
 import SeerDigits from '@/components/SeerDigits.vue'
 import GameSettings from '@/components/battle/GameSettings.vue'
 import { computed } from 'vue'
@@ -65,7 +66,8 @@ function changeRoad(next: Journey) {
   <section class="exp-interlude seer-scroll" :inert="busy">
     <ArenaDesk v-if="run.arena" :run="run" :busy="busy" @choose="chooseArena" />
     <div v-else-if="showRoad" class="road-tools">
-      <button class="pause-expedition seer-btn seer-btn--clear" @click="emit('pause')">返回营地</button><GameSettings />
+      <SeerButton variant="outline" @click="emit('pause')">返回营地</SeerButton>
+      <GameSettings />
       <span v-for="effect in effects" :key="effect.id" class="modifier seer-inset">
         <ItemIcon :icon="rewardIcon(effect.icon)" />
         <span>
@@ -76,7 +78,10 @@ function changeRoad(next: Journey) {
     </div>
     <div v-if="showRoad" class="interlude-layout" :class="{ 'merchant-open': merchantOpen }">
       <MarketDock v-if="market && marketOpen" :content="content" :market="market" @change="finishMarketOrRecall" />
-      <div v-else-if="run.wins" class="exp-dock settled-supply seer-window seer-window--metal seer-scroll">
+      <div
+        v-else-if="run.wins"
+        class="exp-dock settled-supply seer-window seer-window--metal seer-scan seer-scan--soft seer-scroll"
+      >
         <header>
           <h2><Present />战后补给</h2>
           <strong class="seer-currency seer-counter"><SeerDigits tone="gold" :value="run.coins" /> 赛尔豆</strong>
@@ -108,6 +113,7 @@ function changeRoad(next: Journey) {
 </template>
 <style scoped>
 .road-tools {
+  --seer-control-height: 32px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -128,10 +134,6 @@ function changeRoad(next: Journey) {
 .modifier small {
   display: block;
   color: #d7ebff;
-}
-.exp-interlude .pause-expedition {
-  padding: 6px 12px;
-  background: #091c36ed;
 }
 
 .exp-interlude {

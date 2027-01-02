@@ -28,7 +28,11 @@ export function useExpeditionSearch() {
         }
         if (!current) return
         query.value = ''
-        ElMessage.warning(message)
+        ElMessage.warning({
+          message,
+          customClass: 'expedition-search-notice',
+          appendTo: document.querySelector<HTMLElement>('dialog.field-book[open]') ?? document.body,
+        })
       }, 800)
       onCleanup(() => {
         current = false

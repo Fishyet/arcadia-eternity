@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { ref, useTemplateRef, watch } from 'vue'
 
-const props = defineProps<{ index: number; count: number }>()
-const emit = defineEmits<{ select: [index: number] }>()
+const props = defineProps<{ modelValue: number; count: number }>()
+const emit = defineEmits<{ 'update:modelValue': [index: number] }>()
 const rail = useTemplateRef('rail')
 const position = ref<number>()
 let start: { x: number; y: number; width: number; pos: number; time: number } | undefined
 let dragged = false
 
 function down(e: PointerEvent) {
-  if (!e.isPrimary || e.button) return
+  if (!e.isPrimary || e.button || props.count < 2) return
   dragged = false
   const track = rail.value!
   const { width, left } = track.getBoundingClientRect()
@@ -44,9 +44,9 @@ function finish(e: PointerEvent) {
   if (!start || !e.isPrimary) return
   const travel = (start.x - e.clientX) / start.width
   const flick = e.timeStamp - start.time < 200 && Math.abs(travel) > 0.055
-  const target = Math.abs(travel) > 0.2 || flick ? props.index + Math.sign(travel) : props.index
+  const target = Math.abs(travel) > 0.2 || flick ? props.modelValue + Math.sign(travel) : props.modelValue
   position.value = start = undefined
-  if (dragged && e.type === 'pointerup') emit('select', Math.min(props.count - 1, Math.max(0, target)))
+  if (dragged && e.type === 'pointerup') emit('update:modelValue', Math.min(props.count - 1, Math.max(0, target)))
 }
 function click(e: MouseEvent) {
   if (dragged && e.detail) {
@@ -63,7 +63,8 @@ watch(
 </script>
 <template>
   <div
-    class="pager"
+    class="seer-page-track"
+    :class="{ single: count < 2 }"
     @pointerdown="down"
     @pointermove="move"
     @pointerup="finish"
@@ -75,24 +76,35 @@ watch(
       class="strip"
       ref="rail"
       :class="{ dragging: position !== undefined }"
-      :style="{ transform: 'translate3d(' + -100 * (position ?? index) + '%,0,0)' }"
+      :style="{ transform: 'translate3d(' + -100 * (position ?? modelValue) + '%,0,0)' }"
     >
       <slot />
     </div>
   </div>
 </template>
 <style scoped>
-.pager {
+.seer-page-track {
+  justify-content: center;
   display: flex;
   min-height: 0;
   overflow: clip;
-  touch-action: pan-y;
   user-select: none;
+}
+.seer-page-track:not(.single) {
+  clip-path: inset(0 min(4px, var(--page-peek, 16px)));
+}
+/* 浏览器只向上查找到最近的滚动容器，内嵌的纵滚区也要声明方向。 */
+.seer-page-track,
+.strip :deep(.seer-scroll-compact) {
+  touch-action: pan-y pinch-zoom;
 }
 .strip {
   display: flex;
-  width: calc(100% - 2 * var(--page-peek, 0px));
+  width: calc(100% - 2 * var(--page-peek, 16px));
   transition: transform 0.225s cubic-bezier(0.2, 0.72, 0.22, 1);
+}
+.single .strip {
+  width: 100%;
 }
 .strip > :slotted(*) {
   flex: 0 0 100%;

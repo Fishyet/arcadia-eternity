@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import SeerButton from '@/components/SeerButton.vue'
 import { Right } from '@element-plus/icons-vue'
 import { trainingLimits } from '@arcadia-eternity/const'
 import type { EventOption, Run } from '@arcadia-eternity/expedition'
@@ -94,9 +95,15 @@ function select(id: string) {
     <div v-if="detail" class="detail">{{ detail }}</div>
     <div class="actions">
       <slot />
-      <button class="confirm seer-glass exp-action" type="button" :disabled="busy || !choice" @click="choice && emit('confirm', choice.key)">
+      <SeerButton
+        variant="reflect"
+        tone="gold"
+        class="confirm exp-action"
+        :disabled="busy || !choice"
+        @click="choice && emit('confirm', choice.key)"
+      >
         确认分配<template v-if="choice"> · {{ member.name }} +{{ choice.gain }}</template>
-      </button>
+      </SeerButton>
     </div>
   </section>
 </template>
@@ -172,11 +179,8 @@ function select(id: string) {
 .actions {
   flex-wrap: wrap;
 }
-.effort .actions .confirm {
+.actions .confirm {
   flex: 1 0 auto;
-  background: linear-gradient(#ffeb83, #ffa530);
-  border-color: #ffefb5;
-  color: #38200c;
 }
 @media (max-width: 600px) {
   .members:has(button:nth-child(4)) {

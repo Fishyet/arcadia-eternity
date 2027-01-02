@@ -49,7 +49,7 @@ const rows = computed(() => {
   font: 14px/1.5 var(--battle-body);
   font-variant-numeric: tabular-nums;
 }
-.portrait-sheet .pet-attributes {
+.seer-sheet .pet-attributes {
   width: 100%;
   padding: 0 14px max(6px, env(safe-area-inset-bottom));
   overflow: auto;
@@ -59,7 +59,7 @@ header {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 0 var(--close-space, 0px) 10px 3px;
+  padding: 0 0 10px 3px;
   --portrait-size: 46px;
   border-bottom: 1px solid #20546b;
 }

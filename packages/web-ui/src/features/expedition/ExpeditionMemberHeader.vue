@@ -17,7 +17,7 @@ const species = computed(() => data.getSpecies(props.member.species))
 
 <template>
   <div class="member-header">
-    <PetIcon class="portrait" :species="species" :id="species?.num" aria-hidden="true" />
+    <PetIcon class="portrait" :species="species" aria-hidden="true" />
     <div>
       <div class="name">
         <span v-if="status" class="status">{{ status }}</span><strong>{{ member.name }}</strong>

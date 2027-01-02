@@ -52,8 +52,8 @@
 }
 .seer-window--metal,
 .el-dialog.seer-window--metal {
-  --seer-wash:
-    linear-gradient(#01708caa, #042c46aa 15px, transparent 45px), linear-gradient(to top, #0d334650, transparent 32px);
+  --seer-metal-top: linear-gradient(#01708caa, #042c46aa 15px, transparent 45px);
+  --seer-wash: var(--seer-metal-top), linear-gradient(to top, #0d334650, transparent 32px);
 }
 .seer-tile {
   border-radius: 7px;
@@ -68,8 +68,24 @@
   border-radius: 5px;
 }
 
+/* 嵌套的阅读区从自身的线距和颜色开始，不继承外层面板。 */
+:where(.seer-scan) {
+  --seer-scan-step: 10px;
+  --seer-scan-ink: #33e1ff16;
+}
 .seer-scan {
-  background-image: repeating-linear-gradient(transparent 0 9px, var(--seer-scan-ink, #33e1ff16) 9px 10px);
+  --seer-lines: repeating-linear-gradient(
+    transparent 0 calc(var(--seer-scan-step) - 1px),
+    var(--seer-scan-ink) calc(var(--seer-scan-step) - 1px) var(--seer-scan-step)
+  );
+  background-image: var(--seer-lines);
+}
+.seer-scan--soft {
+  --seer-scan-step: 11px;
+  --seer-scan-ink: #2edfff10;
+}
+.seer-window--metal.seer-scan {
+  background-image: var(--seer-wash), var(--seer-lines);
 }
 .seer-pill {
   display: inline-flex;

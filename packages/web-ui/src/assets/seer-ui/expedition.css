@@ -204,13 +204,6 @@
   background: linear-gradient(-45deg, var(--tint) 48%, transparent 52%) bottom right / 9px 9px no-repeat;
   pointer-events: none;
 }
-.seer-inventory-slot[aria-pressed='true'],
-button.seer-inventory-slot:hover:enabled {
-  border-color: #feff92;
-  box-shadow:
-    inset 0 0 10px #fed53766,
-    0 0 0 1px #ffbd16;
-}
 .seer-reward-card {
   position: relative;
   background: linear-gradient(165deg, #92bdcf2b, transparent 37%), #051222;
@@ -220,10 +213,6 @@ button.seer-inventory-slot:hover:enabled {
     inset 0 1px #9ccad340,
     0 2px #0008;
   color: var(--seer-light);
-}
-.seer-reward-card:enabled:hover {
-  border-color: var(--tint);
-  box-shadow: inset 0 0 14px color-mix(in srgb, var(--tint) 25%, transparent);
 }
 .seer-reward-card:is(.legendary, .mythic) .seer-inventory-slot {
   outline: 1px solid var(--tint);

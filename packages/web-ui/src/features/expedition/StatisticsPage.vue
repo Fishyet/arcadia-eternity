@@ -174,7 +174,7 @@ const ranking = computed(() => {
 <template>
   <header class="stats-head">
     <button class="seer-btn seer-btn--clear" aria-label="关闭统计" @click="$emit('close')"><ArrowLeft />返回</button>
-    <nav class="seer-scroll" aria-label="远征统计分类">
+    <nav class="seer-scroll seer-scroll--x" aria-label="远征统计分类">
       <button
         v-for="name in [
           '生涯总览',
@@ -212,9 +212,9 @@ const ranking = computed(() => {
         </dl>
       </div>
       <h2 v-if="history.length > 1">最近远征 <small>已完成站数</small></h2>
-      <div v-if="history.length > 1" class="chart seer-scroll seer-scan">
+      <div v-if="history.length > 1" class="chart seer-scroll seer-scroll--x seer-scan">
         <button
-          class="seer-btn seer-btn--clear"
+          type="button"
           v-for="r in history.slice(0, 20).reverse()"
           :key="journeyKey(r)"
           :class="{ clear: r.cleared }"
@@ -259,7 +259,7 @@ const ranking = computed(() => {
       </dl>
       <p class="seer-notice" v-if="tab === '战斗' || tab === '首领' || tab === '精灵'">战斗明细自统计功能启用后记录</p>
       <p class="seer-notice" v-if="tab === '宝石' || tab === '遗物'">按结算时持有的道具统计</p>
-      <div v-if="ranking.rows.length" class="scroll seer-scroll">
+      <div v-if="ranking.rows.length" class="scroll seer-scroll seer-scroll--x">
         <table>
           <thead>
             <tr>
@@ -273,13 +273,7 @@ const ranking = computed(() => {
           </thead>
           <tbody>
             <tr v-for="r in ranking.rows" :key="r.species ?? r.label">
-              <td>
-                <PetIcon
-                  v-if="r.species"
-                  :species="data.getSpecies(r.species)"
-                  :id="data.getSpecies(r.species)?.num"
-                />{{ r.label }}
-              </td>
+              <td><PetIcon v-if="r.species" :species="data.getSpecies(r.species)" />{{ r.label }}</td>
               <td v-for="(v, i) in r.values" :key="i">
                 {{ v.toLocaleString() }}{{ tab === '补给' && i === 2 ? '%' : '' }}
               </td>
@@ -304,7 +298,6 @@ const ranking = computed(() => {
   flex: none;
 }
 .stats-head nav button {
-  font-family: var(--seer-title);
   padding-inline: 0.8em;
 }
 .ledger {
@@ -377,7 +370,13 @@ h2 small {
   height: clamp(90px, 21cqh, 200px);
   overflow: auto;
 }
-.ledger .chart button {
+.chart button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--seer-cyan);
+  font-family: var(--seer-title);
   width: 5%;
   min-width: 24px;
   flex-direction: column;
@@ -428,6 +427,16 @@ td:first-child {
 td :deep(.pet-icon) {
   width: 44px;
   height: 44px;
+}
+@media (pointer: coarse) {
+  td:first-child,
+  th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--seer-ink);
+    box-shadow: 1px 0 #275065;
+  }
 }
 @container (width<760px) {
   .hero {

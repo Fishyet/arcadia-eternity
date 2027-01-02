@@ -13,7 +13,7 @@ onMounted(() => dialog.value?.showModal())
 <template>
   <dialog
     ref="dialog"
-    class="selection seer-window seer-window--metal seer-ui"
+    class="selection seer-window seer-window--metal seer-scan seer-ui"
     :aria-label="title"
     @cancel.prevent="emit('close')"
   >
@@ -35,7 +35,7 @@ dialog.selection {
   max-height: none;
   margin: auto;
   --seer-surface: #040d1a;
-  background: var(--seer-wash), repeating-linear-gradient(transparent 0 9px, #30dafa12 9px 10px), var(--seer-surface);
+  --seer-scan-ink: #30dafa12;
   font: clamp(14px, 1.28vw, 17px)/1.5 var(--seer-body);
 }
 .selection::backdrop {
@@ -72,9 +72,6 @@ dialog.selection {
   min-height: 0;
   overflow: auto;
   padding: 2px clamp(6px, 1.5vw, 22px) 6px;
-}
-.selection :deep(button:disabled) {
-  opacity: 0.5;
 }
 @media (pointer: coarse) {
   .selection-body :deep([data-description-kind][tabindex='0']) {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef, watchPostEffect } from 'vue'
 import type { PetMessage, SkillMessage } from '@arcadia-eternity/const'
 import { useGameDataStore } from '@/stores/gameData'
 import ContentDescription from '@/components/ContentDescription'
@@ -8,9 +8,9 @@ import { skillName, skillType, knownSkills, skillStat, skillDescription } from '
 import ElementIcon from './ElementIcon.vue'
 import BattlePetDetails from './BattlePetDetails.vue'
 import PortraitPet from './PortraitPet.vue'
-import PortraitPager from './PortraitPager.vue'
+import SeerPager from '@/components/SeerPager.vue'
 import BattleMarkInfo from './BattleMarkInfo.vue'
-import PortraitSheet from './PortraitSheet.vue'
+import SeerSheet from '@/components/SeerSheet.vue'
 
 const props = defineProps<{
   start: number
@@ -28,6 +28,12 @@ const pet = computed(() => props.team?.[selectedPet.value])
 const moves = computed(() => (pet.value ? knownSkills(pet.value) : props.skills))
 const index = computed(() => selectedSkill.value ?? selectedPet.value)
 const choices = computed(() => (inspecting.value ? moves.value : props.team!))
+const quick = useTemplateRef('quick')
+watchPostEffect(() => {
+  const nav = quick.value!
+  const item = nav.children[index.value] as HTMLElement
+  nav.scrollLeft = item.offsetLeft - (nav.clientWidth - item.offsetWidth) / 2
+})
 const data = useGameDataStore()
 const relations = computed(() => {
   const service = new SkillMarkRelationService(data.skills.byId, data.marks.byId, data.effectMarkRelations)
@@ -39,7 +45,7 @@ function select(i: number) {
 }
 </script>
 <template>
-  <PortraitSheet
+  <SeerSheet
     :title="inspecting ? '技能详情' : '精灵详情'"
     :step="index"
     :nested="!!team && inspecting"
@@ -47,7 +53,7 @@ function select(i: number) {
     @close="emit('close')"
     v-slot="{ expanded }"
   >
-    <PortraitPager :key="Number(inspecting)" :index="index" :count="choices.length" @select="select">
+    <SeerPager :key="Number(inspecting)" :model-value="index" :count="choices.length" @update:model-value="select">
       <template v-if="!inspecting">
         <BattlePetDetails
           v-for="(p, i) in team"
@@ -64,7 +70,7 @@ function select(i: number) {
       </template>
       <template v-else>
         <section class="slide single" v-for="(s, i) in moves" :key="s.id" :inert="index !== i">
-          <header :class="{ nested: team }">
+          <header>
             <ElementIcon :element="s.element" :size="35" />
             <div>
               <h3>
@@ -105,8 +111,8 @@ function select(i: number) {
           </div>
         </section>
       </template>
-    </PortraitPager>
-    <nav class="quick">
+    </SeerPager>
+    <nav ref="quick" class="quick" aria-label="切换详情">
       <button
         class="seer-slot"
         v-for="(item, i) in choices"
@@ -118,11 +124,11 @@ function select(i: number) {
         <template v-else>{{ skillName(item) }}</template>
       </button>
     </nav>
-  </PortraitSheet>
+  </SeerSheet>
 </template>
 <style scoped>
 .slide {
-  padding: 0 12px;
+  padding: 0 5px;
   display: flex;
   flex-direction: column;
 }
@@ -135,11 +141,8 @@ header {
   gap: 11px;
   flex: none;
   margin: 0 6px 6px;
-  padding: 0 32px 6px 0;
+  padding-bottom: 6px;
   border-bottom: 1px solid #20546b;
-}
-header.nested {
-  padding-left: 26px;
 }
 .read {
   min-height: 0;
@@ -193,6 +196,10 @@ h3 small {
   text-align: left;
 }
 .quick {
+  position: relative;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
   flex: none;
   display: flex;
   gap: 5px;
@@ -203,14 +210,14 @@ h3 small {
 }
 .quick button {
   min-width: 0;
-  flex: 1;
-  min-height: 40px;
+  flex: 1 0 48px;
+  min-height: 42px;
   color: #97cdde;
   font: 13px/1.15 var(--battle-title);
   padding: 2px 4px;
   overflow-wrap: anywhere;
 }
 .quick button[aria-pressed='true'] {
-  color: #77f8ff;
+  color: var(--seer-light);
 }
 </style>

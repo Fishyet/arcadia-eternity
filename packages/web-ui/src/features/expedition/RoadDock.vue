@@ -301,7 +301,7 @@ function dismissBubble(key: string) {
 }
 </script>
 <template>
-  <div class="exp-dock itinerary seer-window seer-window--metal seer-scroll">
+  <div class="exp-dock itinerary seer-window seer-window--metal seer-scan seer-scan--soft seer-scroll">
     <header>
       <StageBanner :battle="run.wins + 1" />
       <strong>{{ forecast.title ?? offer?.region }}</strong>
@@ -362,8 +362,9 @@ function dismissBubble(key: string) {
             </div>
           </div>
           <SeerButton
-            variant="glass"
-            class="dismiss-bubble exp-action"
+            variant="clear"
+            icon-only
+            class="dismiss-bubble"
             aria-label="忽略这条提醒"
             @click="dismissBubble(bubble.key)"
           >
@@ -407,12 +408,7 @@ function dismissBubble(key: string) {
           :aria-current="standardLength - forecast.finale.length + i === run.wins ? 'step' : undefined"
           :class="{ passed: standardLength - forecast.finale.length + i < run.wins }"
         >
-          <PetIcon
-            v-if="showFinale"
-            aria-hidden="true"
-            :species="data.getSpecies(stop.roster[0])"
-            :id="data.getSpecies(stop.roster[0])?.num"
-          />
+          <PetIcon v-if="showFinale" aria-hidden="true" :species="data.getSpecies(stop.roster[0])" />
           <span
             >{{ standardLength - forecast.finale.length + i + 1 }} · {{ stop.location }}
             <small v-if="showFinale">{{ stop.roster.map(world.name).join('、') }} Lv.{{ stop.level }}</small></span
@@ -625,8 +621,10 @@ function dismissBubble(key: string) {
                   :key="row.stat"
                   :class="{ improved: row.improves }"
                   :title="row.best === undefined ? undefined : '收藏最高 ' + row.best"
-                  >{{ stats[row.stat] }}{{ row.value }}{{ row.improves ? '↑' : '' }}</span
                 >
+                  {{ stats[row.stat] }}{{ row.value }}{{ row.improves ? '↑' : ''
+                  }}<span v-if="row.best !== undefined" class="scan-best">（最高 {{ row.best }}）</span>
+                </span>
               </small>
             </template>
             <small v-if="offer.trial && road.offers.length === 1" class="trial-hint">{{ offer.trial.hint }}</small>
@@ -699,6 +697,7 @@ function dismissBubble(key: string) {
   grid-template-rows: 1fr auto;
 }
 .route-actions {
+  --seer-control-height: 36px;
   display: flex;
   gap: 8px;
   align-items: center;
@@ -717,7 +716,7 @@ function dismissBubble(key: string) {
   font: 1.12em var(--seer-title);
 }
 .itinerary header .seer-btn {
-  min-height: 40px;
+  min-height: 36px;
 }
 .event-dialog {
   position: fixed;
@@ -800,15 +799,12 @@ function dismissBubble(key: string) {
   justify-content: space-between;
   padding: 0.2em 0;
 }
-.notice-bubble button {
+.notice-bubble li button {
   padding-inline: 0.6em;
   flex: none;
 }
-.notice-bubble .dismiss-bubble {
-  display: grid;
-  place-items: center;
-  background: transparent;
-  border-color: transparent;
+.dismiss-bubble {
+  --seer-control-height: 36px;
 }
 .battle-notice-enter-active {
   transition:
@@ -890,6 +886,15 @@ function dismissBubble(key: string) {
 }
 .itinerary .path-choice.invitation-fork {
   min-height: clamp(96px, 16cqh, 180px);
+}
+.scan-best {
+  display: none;
+}
+@media (hover: none), (any-pointer: coarse) {
+  .scan-best {
+    display: inline;
+    font-size: 0.88em;
+  }
 }
 .scan .uncollected {
   color: #fff;

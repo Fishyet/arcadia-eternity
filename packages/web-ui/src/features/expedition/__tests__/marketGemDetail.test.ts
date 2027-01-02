@@ -56,7 +56,7 @@ it('shows the same recipient after reordering and counts a skip only when leavin
     props: { content, campaign, busy: false },
     global: {
       plugins: [createPinia()],
-      stubs: { MarketDock: false, RewardCard: false, ElTooltip: { template: '<div><slot /></div>' } },
+      stubs: { MarketDock: false, RewardCard: false },
     },
   })
   const target = () => view.get('[data-source="free"] small').text()
@@ -116,7 +116,7 @@ it('keeps a gem’s usage limit alongside the stat preview when only one move is
     props: { content, market: marketWindow(content, current) },
     global: {
       plugins: [createPinia()],
-      stubs: { ElTooltip: { props: ['content'], template: '<div>{{ content }}</div>' } },
+      stubs: { RewardCard: false },
     },
   })
   expect(view.text()).toContain(item.detail)

@@ -13,7 +13,7 @@ import BattleLoading from '@/components/battle/BattleLoading.vue'
 import BattleLogDetail from '@/components/battle/BattleLogDetail.vue'
 import DoublesStatus from '@/components/battle/DoublesStatus.vue'
 import BattleStatus from '@/components/battle/BattleStatus.vue'
-import PortraitSheet from '@/components/battle/PortraitSheet.vue'
+import SeerSheet from '@/components/SeerSheet.vue'
 import BattlePetStats from '@/components/battle/BattlePetStats.vue'
 import TrainingPanel from '@/components/battle/TrainingPanel.vue'
 import TeamSelectionPanel from '@/components/battle/TeamSelectionPanel.vue'
@@ -55,6 +55,7 @@ interface Props {
   localReportId?: string
   enableDeveloperMode?: boolean
   commandTabs?: readonly CommandTab[]
+  resultCommand?: CommandTab
   skipKnockout?: () => boolean
   sceneBackground?: string
   skipLoadingScreen?: boolean
@@ -102,6 +103,7 @@ const { effectiveMotion, animating, emitter, battleRenderer, climaxEffectSide, c
 const { background, doubles, field, leftPlayerPets, rightPlayerPets, spriteTransition } = stage.media
 const { showBattleEndUI, showKoBanner } = useBattleFinish(stage, isReplayMode, () => props.skipKnockout?.() ?? false)
 defineExpose({ showBattleEndUI })
+const resultCommand = computed(() => (showBattleEndUI.value ? props.resultCommand : undefined))
 const {
   opponentDisconnected,
   selfDisconnected,
@@ -358,10 +360,10 @@ const navigateToHome = async () => {
           @finished="loadingFinished = true"
         />
 
-        <Transition name="drawer">
-          <PortraitSheet v-if="statsPet" title="精灵属性" fixed @close="statsId = undefined">
+        <Transition name="seer-drawer">
+          <SeerSheet v-if="statsPet" title="精灵属性" fixed @close="statsId = undefined">
             <BattlePetStats :pet="statsPet" :side="statsSide" />
-          </PortraitSheet>
+          </SeerSheet>
         </Transition>
         <SurrenderDialog :open="!!pendingSurrender" @resolve="resolveSurrender" />
 
@@ -629,7 +631,12 @@ const navigateToHome = async () => {
 
         <component
           :is="portrait && !isSpectatorMode ? PortraitCommandDock : BattleCommandDock"
-          v-if="battlePresentationReady && !isReplayMode && !teamSelection && !(showBattleEndUI && $slots.result)"
+          v-if="
+            battlePresentationReady &&
+            !isReplayMode &&
+            !teamSelection &&
+            !(showBattleEndUI && $slots.result && !resultCommand)
+          "
           :portrait="portrait"
           :hide-skins="hideSkins"
           :opponents="rightPlayerPets"
@@ -638,17 +645,18 @@ const navigateToHome = async () => {
           :ally-active="alliedIds"
           :enemy-active="opposingIds"
           :acting-pet="actingPet"
-          :replacing="replacing"
-          :tabs="props.commandTabs"
-          :panel="alternate ?? panelState"
+          :replacing="!resultCommand && replacing"
+          :tabs="resultCommand ? [resultCommand] : props.commandTabs"
+          :locked="!!resultCommand"
+          :panel="resultCommand?.id ?? alternate ?? panelState"
           :skills="availableSkills"
           :switch-preview="plan && { name: store.getPetById(plan.pet)?.name ?? '', rage: plan.rage }"
           :pets="currentPlayer?.team || []"
-          :waiting="isWaitingForOpponent"
+          :waiting="!resultCommand && isWaitingForOpponent"
           :spectator="isSpectatorMode"
           :training="isTrainingMode"
-          :can-wait="!!waitAction"
-          :can-surrender="canSurrender"
+          :can-wait="!resultCommand && !!waitAction"
+          :can-surrender="!resultCommand && canSurrender"
           :skill-available="isSkillAvailable"
           :pet-selectable="isPetSelectable"
           :modifier="getSkillModifierInfo"
@@ -672,6 +680,7 @@ const navigateToHome = async () => {
               name="commands"
               :portrait="portrait"
               :tab="tab"
+              :result="!!resultCommand"
               :close="close"
               :actions="registeredActions"
               :submit="submitRegistered"
@@ -681,7 +690,7 @@ const navigateToHome = async () => {
 
         <Transition name="fade">
           <div
-            v-if="showBattleEndUI"
+            v-if="showBattleEndUI && !resultCommand"
             class="fixed inset-0 flex items-center justify-center"
             :class="{ 'bg-black/80': !$slots.result }"
             :style="{ zIndex: Z_INDEX.BATTLE_END_UI }"

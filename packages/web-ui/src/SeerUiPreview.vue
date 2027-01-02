@@ -1,14 +1,17 @@
 <script setup lang="ts">
+import { Setting, Collection, Histogram } from '@element-plus/icons-vue'
 import DrawTicket from '@/features/expedition/DrawTicket.vue'
 import EggCradle from '@/features/expedition/EggCradle.vue'
 import RoutePreview from '@/features/expedition/RoutePreview.vue'
 import { journeyBackdrop } from '@/features/expedition/roadScene'
 import StageBanner from '@/features/expedition/StageBanner.vue'
+import { standardRewards } from '@arcadia-eternity/expedition'
+import PetIcon from '@/components/PetIcon.vue'
 import RewardCard from '@/features/expedition/RewardCard.vue'
 import GemSocket from '@/features/expedition/GemSocket.vue'
 import InventorySlot from '@/features/expedition/InventorySlot.vue'
 import { rewardIcon } from '@/features/expedition/itemArt'
-import { rarities } from '@/features/expedition/labels'
+import { rarities, rewardPresentation } from '@/features/expedition/labels'
 import StoragePetCard from '@/components/team/StoragePetCard.vue'
 import StorageEmptySlot from '@/components/team/StorageEmptySlot.vue'
 import { getDefaultTeam } from '@/services/defaultTeam'
@@ -16,6 +19,9 @@ import TrainingBudget from '@/components/team/TrainingBudget.vue'
 import TrainingStats from '@/components/team/TrainingStats.vue'
 import { buildStatSteps } from '@/utils/teamBuildComparison'
 import TeamSkillSlot from '@/components/team/TeamSkillSlot.vue'
+import SeerPager from '@/components/SeerPager.vue'
+import SeerSheet from '@/components/SeerSheet.vue'
+import PortraitDetails from '@/components/battle/PortraitDetails.vue'
 import SeerButton from '@/components/SeerButton.vue'
 import { computed, nextTick, ref } from 'vue'
 import RageWater from '@/components/battle/RageWater.vue'
@@ -67,6 +73,11 @@ function battleSkill(id: string): SkillMessage {
     element: skill.element as SkillMessage['element'],
   }
 }
+const previewMoves = computed(() =>
+  ['skill_zhongzibaodan', 'skill_ruodianbiaoji', 'skill_wujindaxuanwo'].map(battleSkill),
+)
+const slide = ref(1)
+const sheet = ref<'list' | 'details'>()
 const marks = data.marks
 const selectedMark = ref('mark_ruodianjihao')
 
@@ -74,6 +85,7 @@ const pages = {
   buttons: '按钮控件',
   windows: '窗口底纹',
   battle: '战斗组件',
+  mobile: '移动交互',
   rich: '富文本',
   type: '徽章字色',
   controls: '设置扭蛋',
@@ -89,8 +101,11 @@ const componentSources = [...props.source.matchAll(/^import (\w+) from '@\/((?:c
   ([, name, path]) => ({ name, path: 'src/' + path + (path.endsWith('.vue') ? '' : '.ts') }),
 )
 const examples = [
-  ...props.source.matchAll(/^ +<figure\b[^>]*>([\s\S]*?)<figcaption>.*?>([^<]*)<\/button><\/figcaption>/gm),
-].map(([full, body, label], index) => {
+  ...props.source.matchAll(
+    /^ +<figure\b[^>]*>([\s\S]*?)<figcaption>\s*<button[^>]*>([^<]*)<\/button\s*>\s*<\/figcaption>/gm,
+  ),
+].map(([full, body, caption], index) => {
+  const label = caption.trim()
   const code = body
     .replace(/^\s*\n/, '')
     .trimEnd()
@@ -300,6 +315,26 @@ const rarity = ref<keyof typeof rarities>()
         <figcaption><button class="sample-code" @click="inspect($event)">SeerButton · glass</button></figcaption>
       </figure>
       <figure>
+        <div>
+          <SeerButton variant="outline" icon-only size="small" aria-label="设置"><Setting /></SeerButton>
+          <SeerButton variant="glass" icon-only aria-label="设置"><Setting /></SeerButton>
+          <SeerButton variant="reflect" icon-only size="large" aria-label="统计"><Histogram /></SeerButton>
+        </div>
+        <figcaption>
+          <button class="sample-code" @click="inspect($event)">纯图标｜SeerButton · icon-only · 24 / 32 / 40</button>
+        </figcaption>
+      </figure>
+      <figure>
+        <div style="--seer-control-height: 44px">
+          <SeerButton variant="glass" icon-only aria-label="远征图鉴"><Collection /></SeerButton>
+          <SeerButton variant="glass" icon-only aria-label="远征统计"><Histogram /></SeerButton>
+          <SeerButton variant="clear">整备队伍</SeerButton>
+        </div>
+        <figcaption>
+          <button class="sample-code" @click="inspect($event)">同组等高｜--seer-control-height · 44px</button>
+        </figcaption>
+      </figure>
+      <figure>
         <div><button class="seer-glass-surface" style="padding: 6px 18px">返回营地</button></div>
         <figcaption>
           <button class="sample-code" @click="inspect($event)">
@@ -410,6 +445,16 @@ const rarity = ref<keyof typeof rarities>()
         <figcaption><button class="sample-code" @click="inspect($event)">.seer-tooltip</button></figcaption>
       </figure>
       <figure>
+        <div>
+          <div class="sample seer-window seer-window--metal seer-scan seer-scan--soft">金属光带 · 淡扫描线</div>
+        </div>
+        <figcaption>
+          <button class="sample-code" @click="inspect($event)">
+            .seer-window--metal + .seer-scan · .seer-scan--soft
+          </button>
+        </figcaption>
+      </figure>
+      <figure>
         <div><div class="sample seer-scan">扫描底纹</div></div>
         <figcaption><button class="sample-code" @click="inspect($event)">.seer-scan</button></figcaption>
       </figure>
@@ -492,6 +537,74 @@ const rarity = ref<keyof typeof rarities>()
           <button class="sample-code" @click="inspect($event)">
             细线定位环、分段展示环｜.seer-radar / .seer-radar--segments
           </button>
+        </figcaption>
+      </figure>
+    </section>
+    <section class="mobile">
+      <h2><span class="seer-ticks"></span>分页和抽屉</h2>
+      <figure>
+        <div class="battle-theme">
+          <SeerPager v-model="slide" :count="previewMoves.length">
+            <div v-for="(skill, i) in previewMoves" :key="skill.id" class="sample-page" :inert="slide !== i">
+              <BattleSkillCard :skill="skill" />
+            </div>
+          </SeerPager>
+          <div class="sample-row">
+            <button
+              v-for="(_, i) in previewMoves"
+              :key="i"
+              class="seer-tab"
+              :aria-pressed="slide === i"
+              @click="slide = i"
+            >
+              {{ i + 1 }}
+            </button>
+          </div>
+        </div>
+        <figcaption>
+          <button class="sample-code" @click="inspect($event)">左右拖动 · 松手吸附｜SeerPager</button>
+        </figcaption>
+      </figure>
+      <figure>
+        <div>
+          <SeerButton variant="reflect" @click="sheet = 'list'">打开技能列表</SeerButton>
+          <Teleport to="body">
+            <Transition name="seer-drawer">
+              <SeerSheet
+                v-if="sheet === 'list'"
+                class="sheet-demo battle-theme"
+                title="技能列表"
+                @close="sheet = undefined"
+                v-slot="{ expanded }"
+              >
+                <div class="sheet-list" :style="{ maxHeight: expanded ? '84dvh' : '30dvh' }">
+                  <BattleSkillCard v-for="skill in previewMoves" :key="skill.id" :skill="skill" expanded />
+                </div>
+              </SeerSheet>
+            </Transition>
+          </Teleport>
+        </div>
+        <figcaption>
+          <button class="sample-code" @click="inspect($event)">上拉把手展开 · 下滑收起｜SeerSheet</button>
+        </figcaption>
+      </figure>
+      <figure>
+        <div>
+          <SeerButton variant="reflect" @click="sheet = 'details'">打开技能详情</SeerButton>
+          <Teleport to="body">
+            <Transition name="seer-drawer">
+              <PortraitDetails
+                v-if="sheet === 'details'"
+                class="sheet-demo battle-theme"
+                :start="slide"
+                :skills="previewMoves"
+                @close="sheet = undefined"
+              />
+            </Transition>
+          </Teleport>
+        </div>
+        <figcaption>
+          <button class="sample-code" @click="inspect($event)">抽屉内翻页 · 战斗实装｜PortraitDetails</button>
         </figcaption>
       </figure>
     </section>
@@ -1003,16 +1116,14 @@ const rarity = ref<keyof typeof rarities>()
       <figure>
         <div>
           <button class="seer-avatar" aria-label="精灵" :aria-pressed="avatar === 0" @click="avatar = 0">
-            <span class="seer-avatar-frame"><span class="seer-pet-icon"></span></span>
+            <div class="seer-avatar-frame"><PetIcon class="size-full" :species="specimen" aria-hidden="true" /></div>
           </button>
           <button class="seer-avatar" aria-label="未知精灵" :aria-pressed="avatar === 1" @click="avatar = 1">
-            <span class="seer-avatar-frame"><span class="seer-unknown-pet"></span></span>
+            <div class="seer-avatar-frame"><PetIcon class="size-full" is-unknown aria-hidden="true" /></div>
           </button>
         </div>
         <figcaption>
-          <button class="sample-code" @click="inspect($event)">
-            .seer-avatar / .seer-avatar-frame / .seer-pet-icon / .seer-unknown-pet
-          </button>
+          <button class="sample-code" @click="inspect($event)">精灵头像｜PetIcon · 普通 / 未知</button>
         </figcaption>
       </figure>
       <figure>
@@ -1026,7 +1137,7 @@ const rarity = ref<keyof typeof rarities>()
             <ExpeditionSkillView :skill="data.getSkill('skill_shuipao')" compact :level="1" />
           </button>
           <div id="normal-tip" class="seer-tooltip" :hidden="!normalOpen">
-            <ContentDescription namespace="skill" content-id="skill_shuipao" />
+            <ExpeditionSkillView :skill="data.getSkill('skill_shuipao')" />
           </div>
           <button
             class="seer-skill"
@@ -1037,7 +1148,7 @@ const rarity = ref<keyof typeof rarities>()
             <ExpeditionSkillView :skill="data.getSkill('skill_wujindaxuanwo')" compact />
           </button>
           <div id="climax-tip" class="seer-tooltip" :hidden="!climaxOpen">
-            <ContentDescription namespace="skill" content-id="skill_wujindaxuanwo" />
+            <ExpeditionSkillView :skill="data.getSkill('skill_wujindaxuanwo')" />
           </div>
         </div>
         <figcaption>
@@ -1299,15 +1410,11 @@ const rarity = ref<keyof typeof rarities>()
       <h2><span class="seer-ticks"></span>战后补给</h2>
       <figure>
         <div>
-          <RewardCard
-            :reward="{ from: 'free', rarity: 'rare', name: '高级体力药剂', art: rewardIcon('potion.large') }"
-          />
+          <RewardCard :reward="{ from: 'free', ...rewardPresentation(standardRewards.item('potion.large'), data) }" />
           <RewardCard
             :reward="{
               from: 'shop',
-              rarity: 'legendary',
-              name: '招式宝石',
-              art: rewardIcon('aim.starlight'),
+              ...rewardPresentation(standardRewards.item('capsule.rogue'), data),
               price: 200,
               disabled: true,
             }"

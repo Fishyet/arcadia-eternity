@@ -28,7 +28,10 @@ function apply(action: Parameters<typeof panel.value.actions.execute>[0]) {
 </script>
 
 <template>
-  <section class="exp-dock recall-dock seer-scroll seer-window seer-window--metal" :aria-label="title">
+  <section
+    class="exp-dock recall-dock seer-scroll seer-window seer-window--metal seer-scan seer-scan--soft"
+    :aria-label="title"
+  >
     <button class="seer-btn seer-btn--hero" type="button" @click="open = true">{{ title }}</button>
     <button class="seer-btn seer-btn--clear" type="button" @click="apply(panel.stop())">
       {{ transfer ? '放弃传授（消耗道具）' : '结束回忆' }}

@@ -15,8 +15,7 @@ import { prepareAppOffline } from '@/app/registerWorker'
 import { computed, provide, onMounted, onUnmounted, shallowRef, watch, onErrorCaptured } from 'vue'
 import { useIntervalFn, useTimestamp } from '@vueuse/core'
 import { ArrowLeft, ArrowRightBold } from '@element-plus/icons-vue'
-import { ElMessageBox } from 'element-plus'
-import 'element-plus/es/components/message-box/style/css'
+import SeerDialog from '@/components/SeerDialog.vue'
 import {
   arenaAvailable,
   expeditionSaveLimit,
@@ -148,33 +147,29 @@ const { url: backdrop } = useMediaImage(() => {
   if (roadArt.value) return expeditionArt(roadArt.value)
   return battleScene(mediaEnvironment(), 'background', 'bg:grass')
 })
-async function confirmMigration() {
+const prompt = shallowRef<{ title: string; message: string; accept: () => Promise<void> }>()
+function confirmMigration() {
   const expected = incompatible.value
   if (!expected || busy.value) return
-  try {
-    await ElMessageBox.confirm(migrationWarning(expected.losses) + '精灵蛋和图鉴将保留。', '迁移存档', {
-      confirmButtonText: '迁移存档',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
-  } catch {
-    return
+  prompt.value = {
+    title: '迁移存档',
+    message: migrationWarning(expected.losses) + '精灵蛋和图鉴将保留。',
+    accept: () => migrate(expected),
   }
-  await migrate(expected)
 }
-async function confirmAbandon(serial: number) {
+function confirmAbandon(serial: number) {
   const expected = saved.value
   if (!expected || busy.value) return
-  try {
-    await ElMessageBox.confirm(`远征 ${serial + 1} 的探索进度将永久删除。`, '放弃远征', {
-      confirmButtonText: '放弃远征',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
-  } catch {
-    return
+  prompt.value = {
+    title: '放弃远征',
+    message: `远征 ${serial + 1} 的探索进度将永久删除。`,
+    accept: () => abandon(serial, expected),
   }
-  await abandon(serial, expected)
+}
+function acceptPrompt() {
+  const action = prompt.value!
+  prompt.value = undefined
+  return action.accept()
 }
 </script>
 <template>
@@ -203,7 +198,9 @@ async function confirmAbandon(serial: number) {
       <ul class="expedition-slots" aria-label="探索存档">
         <li>
           <span>旧存档 · 部分进度需要迁移</span>
-          <SeerButton variant="glass" class="exp-action" :disabled="busy" @click="confirmMigration">迁移存档</SeerButton>
+          <SeerButton variant="glass" class="exp-action" :disabled="busy" @click="confirmMigration"
+            >迁移存档</SeerButton
+          >
         </li>
       </ul>
     </div>
@@ -224,7 +221,11 @@ async function confirmAbandon(serial: number) {
         <router-link v-if="hasLobby" to="/" class="camp-exit seer-glass-surface" aria-label="返回大厅"
           ><ArrowLeft /><span>返回大厅</span></router-link
         >
-        <router-link v-if="hasLobby && !isStaticMode && !debug" to="/account?returnTo=expedition" class="camp-exit seer-glass-surface">
+        <router-link
+          v-if="hasLobby && !isStaticMode && !debug"
+          to="/account?returnTo=expedition"
+          class="camp-exit seer-glass-surface"
+        >
           {{ isAccount ? '我的账号' : '登录' }}
         </router-link>
         <CloudArchive
@@ -273,7 +274,13 @@ async function confirmAbandon(serial: number) {
                 ><i :style="{ width: Math.min(100, (run.wins / standardLength) * 100) + '%' }"
               /></span>
             </SeerButton>
-            <SeerButton variant="glass" class="exp-action" :aria-label="`放弃远征 ${run.serial + 1}`" :disabled="busy" @click="confirmAbandon(run.serial)">
+            <SeerButton
+              variant="glass"
+              class="exp-action"
+              :aria-label="`放弃远征 ${run.serial + 1}`"
+              :disabled="busy"
+              @click="confirmAbandon(run.serial)"
+            >
               放弃
             </SeerButton>
           </li>
@@ -339,6 +346,15 @@ async function confirmAbandon(serial: number) {
       /></template>
     </ExpeditionBattle>
     <Interlude v-else :campaign="campaign" :content="content" :busy="busy" @change="change" @pause="pause" />
+    <SeerDialog v-if="prompt" :title="prompt.title" keep-on-backdrop @close="prompt = undefined">
+      <p>{{ prompt.message }}</p>
+      <template #footer>
+        <SeerButton variant="reflect" @click="prompt = undefined">取消</SeerButton>
+        <SeerButton variant="outline" class="seer-btn--danger" :disabled="busy" @click="acceptPrompt">
+          {{ prompt.title }}
+        </SeerButton>
+      </template>
+    </SeerDialog>
   </main>
 </template>
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, provide, ref } from 'vue'
+import { battleTooltipPortalKey } from '@/symbol/battleTooltip'
 import { useBattleViewport } from '@/composition/battle/useBattleViewport'
 import { battleScene } from '@/services/environmentMedia'
 import { mediaEnvironment } from '@/services/mediaLoader'
@@ -10,7 +11,8 @@ import PartnerArt from './PartnerArt.vue'
 
 const props = defineProps<{ run: Run; scene?: string }>()
 const box = ref<HTMLElement | null>(null)
-const { shellStyle, portrait, initAdaptiveScaling } = useBattleViewport(box)
+const { shellStyle, portrait, initAdaptiveScaling, size, uiScale } = useBattleViewport(box)
+provide(battleTooltipPortalKey, { container: box, scale: uiScale, size })
 onMounted(initAdaptiveScaling)
 const settings = useGameSettingStore()
 const { url } = useMediaImage(() => battleScene(mediaEnvironment(), 'background', props.scene ?? settings.background))
@@ -33,11 +35,21 @@ const lead = computed(() => openingMember(props.run))
           :species="run.phase.target.species"
         />
       </div>
-      <slot :portrait="portrait" />
+      <section v-if="run.phase.kind === 'capture'" class="battle-dock resumed-capture">
+        <div class="battle-dock__commands"><slot :portrait="portrait" /></div>
+      </section>
+      <slot v-else :portrait="portrait" />
     </div>
   </div>
 </template>
 <style scoped>
+.resumed-capture .battle-dock__commands {
+  grid-area: 1 / 1 / -1 / -1;
+}
+.battle-portrait .resumed-capture .battle-dock__commands {
+  display: flex;
+  flex-direction: column;
+}
 .resting {
   position: absolute;
   left: 14%;

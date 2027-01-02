@@ -15,7 +15,7 @@ defineProps<{
     effect?: string
     disabled?: boolean
     target?: string
-    natureDetail?: string
+    detail?: string
     price?: number | string
   }
   refined?: boolean
@@ -37,8 +37,8 @@ defineProps<{
     <span class="reward-copy">
       <em>{{ rarities[reward.rarity] }}{{ refined ? ' · 精炼 ↑' : '' }}{{ treasure ? ' · 挖宝，重抽后消失' : '' }}</em>
       <b>{{ reward.name }}</b><small v-if="reward.effect">{{ reward.effect }}</small>
-      <small v-if="reward.natureDetail">{{ reward.natureDetail }}</small>
       <small v-if="reward.target">{{ reward.target }}</small>
+      <small v-if="reward.detail && reward.detail !== reward.effect">{{ reward.detail }}</small>
       <strong v-if="typeof reward.price === 'number'" class="seer-currency">{{ reward.price }} 赛尔豆</strong
       ><strong v-else-if="reward.price">{{ reward.price }}</strong>
     </span>
@@ -51,12 +51,10 @@ defineProps<{
   justify-content: flex-start;
   text-align: left;
   overflow-wrap: anywhere;
+  user-select: none;
 }
 .reward-art {
-  display: grid;
-  place-items: center;
   width: 3.2em;
-  height: 3.2em;
   flex: none;
   color: var(--tint);
 }
@@ -64,11 +62,7 @@ defineProps<{
   min-height: 76px;
   padding: 0.56em 0.65em;
   gap: 0.65em;
-  border-color: #375c71;
   font-size: 1em;
-}
-.seer-slot.seer-reward-card:hover:enabled {
-  border-color: var(--tint);
 }
 .seer-slot.seer-reward-card:disabled {
   opacity: 0.65;
@@ -82,7 +76,6 @@ defineProps<{
 }
 .seer-reward-card[data-source='free'] .reward-art {
   width: 3.7em;
-  height: 3.7em;
 }
 .seer-reward-card[data-source='free'] .art {
   width: 2.9em;
@@ -105,16 +98,11 @@ defineProps<{
   height: 2.4em;
 }
 .seer-reward-card .item-icon {
-  object-fit: contain;
   filter: drop-shadow(0 2px 3px #0009);
 }
 .reward-copy {
   display: grid;
   min-width: 0;
-  overflow-wrap: anywhere;
-}
-.seer-reward-card:disabled {
-  pointer-events: none;
 }
 @container (width < 800px) {
   .seer-reward-card .art {
@@ -134,11 +122,9 @@ defineProps<{
     gap: 0.36em;
     flex-direction: column;
     text-align: center;
-    justify-content: flex-start;
   }
   .seer-reward-card .reward-art {
     width: 3em;
-    height: 3em;
   }
   .seer-reward-card .art {
     width: 2.5em;

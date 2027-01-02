@@ -4,7 +4,7 @@ import SeerDigits from '@/components/SeerDigits.vue'
 import ItemIcon from './ItemIcon.vue'
 import VictoryNews from './VictoryNews.vue'
 import { rewardIcon } from './itemArt'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { Present, Refresh } from '@element-plus/icons-vue'
 import { useGameDataStore } from '@/stores/gameData'
 import ExpeditionBag from './ExpeditionBag.vue'
@@ -14,14 +14,8 @@ import { statList } from '@/utils/teamBuildComparison'
 import { trainingLimits } from '@arcadia-eternity/const'
 import RerollButton from './RerollButton.vue'
 import RewardCard from './RewardCard.vue'
-import {
-  type marketWindow,
-  capsuleChoices,
-  type Capsule,
-  type Journey,
-  type ExpeditionContent,
-} from '@arcadia-eternity/expedition'
-import { emblemName, itemName, targetName, skillChanges, stats } from './labels'
+import type { marketWindow, Journey, ExpeditionContent } from '@arcadia-eternity/expedition'
+import { emblemName, itemName, rewardPresentation, targetName, skillChanges, stats } from './labels'
 const props = defineProps<{ content: ExpeditionContent; market: ReturnType<typeof marketWindow> }>()
 const emit = defineEmits<{ change: [next: Journey] }>()
 const market = computed(() => props.market)
@@ -61,7 +55,10 @@ const items = computed(() => {
   return [
     ...offers(resolvedFree?.map(row => row.key) ?? free, 'free'),
     ...offers(shelf, 'shop'),
-    ...offers(supplies.filter(key => !shelf.includes(key) || sold.includes(key)), 'supply'),
+    ...offers(
+      supplies.filter(key => !shelf.includes(key) || sold.includes(key)),
+      'supply',
+    ),
   ]
 })
 function targets(key: string) {
@@ -114,7 +111,6 @@ function choose({ key, from }: Offer) {
   selected.value = offer
 }
 const data = useGameDataStore()
-const capsules = new Map<string, Capsule>(capsuleChoices.map(c => ['capsule.' + c.key, c.key] as const))
 const marks = new Set(props.content.index.marks.map(m => m.id))
 function displayTarget(target: string) {
   const [id, ...keys] = target.split('/')
@@ -129,8 +125,6 @@ const rewards = computed(() =>
   items.value.map(offer => {
     const { key, from } = offer
     const d = item(key)
-    const label = itemName(d, data)
-    const [title, ...effect] = d.category === 'relic' ? label.split(' · ') : [label]
     const resolved = from === 'free' && board.value.resolvedFree?.find(row => row.key === key)
     const options = resolved ? [] : targets(key)
     const single = resolved ? resolved.target : options.length === 1 ? options[0] : undefined
@@ -138,11 +132,7 @@ const rewards = computed(() =>
     return {
       key,
       from,
-      rarity: d.rarity,
-      art: rewardIcon(key, d.gem?.family, single),
-      capsule: capsules.get(key),
-      name: title,
-      effect: effect.join(' · '),
+      ...rewardPresentation(d, data, single),
       disabled: pickMode.value
         ? from !== 'free' || !market.value.actions.canExecute(market.value[pickMode.value](key))
         : !options.some(t => available(offer, t)),
@@ -152,8 +142,7 @@ const rewards = computed(() =>
           : owner
             ? owner.name + ' · ' + options.length + ' 招可选'
             : '',
-      natureDetail: d.nature ? d.detail + ' · 家族永久解锁' : undefined,
-      detail: d.nature ? undefined : single && !resolved ? detail(key, single, 'card') : d.detail,
+      detail: d.nature ? d.detail + ' · 家族永久解锁' : single && !resolved ? detail(key, single, 'card') : d.detail,
       price:
         from === 'free'
           ? resolved
@@ -167,59 +156,6 @@ const rewards = computed(() =>
     }
   }),
 )
-type Reward = (typeof rewards.value)[number]
-const rewardId = (reward: Reward) => reward.from + '/' + reward.key
-const shownDetail = ref<string>()
-let press: { id: number; x: number; y: number; timer: ReturnType<typeof setTimeout> } | undefined
-let longPressed: string | undefined
-
-function cancelPress(event?: PointerEvent) {
-  if (!press || (event && event.pointerId !== press.id)) return
-  clearTimeout(press.timer)
-  press = undefined
-}
-function startPress(event: PointerEvent, reward: Reward) {
-  if (!event.isPrimary) return
-  cancelPress()
-  longPressed = undefined
-  if (event.pointerType === 'mouse' || !reward.detail) return
-  shownDetail.value = undefined
-  const id = rewardId(reward)
-  press = {
-    id: event.pointerId,
-    x: event.clientX,
-    y: event.clientY,
-    timer: setTimeout(() => {
-      longPressed = id
-      shownDetail.value = id
-    }, 500),
-  }
-}
-function movePress(event: PointerEvent) {
-  if (press?.id === event.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10)
-    cancelPress(event)
-}
-function showFocusedDetail(event: FocusEvent, reward: Reward) {
-  if (event.target instanceof HTMLElement && event.target.matches(':focus-visible')) {
-    shownDetail.value = rewardId(reward)
-  }
-}
-function hideDetail(reward: Reward) {
-  if (shownDetail.value === rewardId(reward)) shownDetail.value = undefined
-}
-function selectReward(event: MouseEvent, reward: Reward) {
-  if (event.detail !== 0 && longPressed === rewardId(reward)) return
-  hideDetail(reward)
-  choose(reward)
-}
-watch(
-  () => [board.value, selected.value],
-  () => {
-    cancelPress()
-    shownDetail.value = undefined
-  },
-)
-onBeforeUnmount(() => cancelPress())
 
 const member = computed(() => state.value.run.team.find(m => m.id === recipientId.value) ?? state.value.run.team[0])
 const targetOptions = computed(() => {
@@ -310,7 +246,7 @@ const otherTargets = computed(() => {
 })
 </script>
 <template>
-  <div class="exp-dock market seer-window seer-window--metal seer-scroll">
+  <div class="exp-dock market seer-window seer-window--metal seer-scan seer-scan--soft seer-scroll">
     <header>
       <h2><Present />{{ merchant ? '巡回商人' : '战后补给' }}</h2>
       <strong class="seer-currency seer-counter" aria-live="polite"
@@ -358,7 +294,9 @@ const otherTargets = computed(() => {
             </button>
           </div>
           <SeerButton
-            variant="reflect" tone="gold" class="training-confirm"
+            variant="reflect"
+            tone="gold"
+            class="training-confirm"
             :disabled="!training.choice"
             @click="confirmTraining"
           >
@@ -405,41 +343,16 @@ const otherTargets = computed(() => {
       </ExpeditionBag>
     </ExpeditionSelection>
     <div class="spoils seer-scroll">
-      <template v-for="(r, i) in rewards" :key="rewardId(r)">
+      <template v-for="(r, i) in rewards" :key="r.from + '/' + r.key">
         <div class="seer-section-title" v-if="i === 0 || r.from !== rewards[i - 1].from">
           {{ r.from === 'free' ? '选取战利品' : r.from === 'shop' ? '商店货架' : '购买常备补给' }}
         </div>
-        <el-tooltip
-          :visible="Boolean(r.detail && shownDetail === rewardId(r))"
-          :content="r.detail"
-          :enterable="false"
-          popper-class="exp-reward-tooltip seer-popper-tip"
-        >
-          <div
-            class="reward-card"
-            :data-source="r.from"
-            :tabindex="r.disabled && r.detail ? 0 : undefined"
-            :aria-label="r.disabled && r.detail ? r.name + ' · ' + r.detail : undefined"
-            @pointerenter="$event.pointerType === 'mouse' && (shownDetail = rewardId(r))"
-            @pointerleave="$event.pointerType === 'mouse' && hideDetail(r)"
-            @pointerdown="startPress($event, r)"
-            @pointermove="movePress"
-            @pointerup="cancelPress"
-            @pointercancel="cancelPress"
-            @lostpointercapture="cancelPress"
-            @contextmenu="r.detail && $event.preventDefault()"
-            @focusin="showFocusedDetail($event, r)"
-            @focusout="hideDetail(r)"
-            @keydown.esc.stop="hideDetail(r)"
-          >
-            <RewardCard
-              :reward="r"
-              :refined="board.refined?.includes(r.key)"
-              :treasure="r.key === board.treasure"
-              @click="selectReward($event, r)"
-            />
-          </div>
-        </el-tooltip>
+        <RewardCard
+          :reward="r"
+          :refined="board.refined?.includes(r.key)"
+          :treasure="r.key === board.treasure"
+          @click="choose(r)"
+        />
       </template>
     </div>
     <footer v-if="pickMode">
@@ -464,7 +377,8 @@ const otherTargets = computed(() => {
         @click="execute(market.reroll())"
       />
       <SeerButton
-        variant="glass" class="exp-action"
+        variant="glass"
+        class="exp-action"
         v-if="market.qualityPrice(state) !== undefined"
         :disabled="!market.actions.canExecute(market.lockQuality())"
         @click="execute(market.lockQuality())"
@@ -588,17 +502,6 @@ const otherTargets = computed(() => {
   overflow-wrap: anywhere;
   justify-content: flex-start;
 }
-.reward-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-  touch-action: pan-y;
-  user-select: none;
-}
-:global(.exp-reward-tooltip) {
-  max-width: min(20rem, calc(100vw - 24px));
-  overflow-wrap: anywhere;
-}
 @container (width < 800px) {
   .market .spoils,
   .grid-targets {
@@ -636,6 +539,5 @@ const otherTargets = computed(() => {
   .market .spoils {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
 }
 </style>

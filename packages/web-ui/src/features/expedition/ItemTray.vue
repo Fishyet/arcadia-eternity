@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { vSwipe } from './swipe'
 import { computed, ref, watch } from 'vue'
 import type { Capsule } from '@arcadia-eternity/expedition'
+import SeerTooltip from '@/components/SeerTooltip.vue'
 import CapsuleArt from './CapsuleArt.vue'
 const props = defineProps<{
   portrait?: boolean
@@ -8,6 +10,9 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ use: [key: Capsule] }>()
 const size = 9
+function turn(step: number) {
+  page.value = Math.max(0, Math.min(last.value, page.value + step))
+}
 const page = ref(0)
 const last = computed(() => Math.max(0, Math.ceil(props.items.length / size) - 1))
 watch(last, n => {
@@ -17,85 +22,85 @@ const slots = computed(() => Array.from({ length: size }, (_, i) => props.items[
 </script>
 <template>
   <div v-if="portrait" class="pocket seer-scroll">
-    <div class="pocket-page" v-for="n in last + 1" :key="n">
-      <button
-        v-for="item in items.slice((n - 1) * size, n * size)"
-        :key="item.key"
-        :aria-label="item.name + ' × ' + item.quantity"
-        :aria-description="item.detail"
-        :disabled="!item.enabled"
-        @click="emit('use', item.key)"
-      >
-        <CapsuleArt :item="item.key" /><span>{{ item.name }}</span
-        ><b>×{{ item.quantity }}</b>
-      </button>
-    </div>
+    <button
+      v-for="item in items"
+      :key="item.key"
+      class="seer-slot"
+      type="button"
+      :disabled="!item.enabled"
+      @click="emit('use', item.key)"
+    >
+      <CapsuleArt :item="item.key" />
+      <b>×{{ item.quantity }}</b>
+      <strong>{{ item.name }}</strong>
+      <small>{{ item.detail }}</small>
+    </button>
   </div>
-  <div v-else class="tray">
-    <button class="arrow" aria-label="上一页胶囊" :disabled="page === 0" @click="page--"></button>
+  <div v-else class="tray" v-swipe="turn">
+    <button class="arrow" aria-label="上一页胶囊" :disabled="page === 0" @click="turn(-1)"></button>
     <div v-for="(item, i) of slots" :key="i" class="cell">
-      <button
-        v-if="item"
-        :aria-label="item.name + ' × ' + item.quantity"
-        :aria-description="item.detail"
-        :aria-disabled="!item.enabled"
-        @click="item.enabled && emit('use', item.key)"
-      >
-        <CapsuleArt :item="item.key" />
-        <b v-if="item.quantity > 1">{{ item.quantity }}</b>
-        <span class="tip" role="tooltip"
-          ><strong>{{ item.name }}</strong
-          >{{ item.detail }}</span
-        >
-      </button>
+      <SeerTooltip v-if="item" :key="item.key" portal position="top" class="capsule-hint">
+        <template #trigger>
+          <button
+            type="button"
+            :aria-label="item.name + ' × ' + item.quantity"
+            :aria-description="item.detail"
+            :aria-disabled="!item.enabled"
+            @click="item.enabled && emit('use', item.key)"
+          >
+            <CapsuleArt :item="item.key" />
+            <b v-if="item.quantity > 1">{{ item.quantity }}</b>
+          </button>
+        </template>
+        <strong class="capsule-name">{{ item.name }}</strong>
+        {{ item.detail }}
+      </SeerTooltip>
       <span v-else aria-hidden="true">?</span>
     </div>
-    <button class="arrow next" aria-label="下一页胶囊" :disabled="page === last" @click="page++"></button>
+    <button class="arrow next" aria-label="下一页胶囊" :disabled="page === last" @click="turn(1)"></button>
   </div>
 </template>
 <style scoped>
 .pocket {
-  height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scroll-snap-type: y mandatory;
-}
-.pocket-page {
-  height: 100%;
-  display: grid;
-  grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
-  gap: 7px;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-}
-.pocket-page button {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   justify-content: center;
-  flex-direction: column;
+  align-content: safe center;
+  gap: 8px;
+  max-height: 100%;
+  overflow-y: auto;
+  font-size: 14px;
+}
+.pocket button {
+  flex: 1 0 104px;
+  max-width: min(12.2em, 186px);
   position: relative;
-  border: 1px solid #47c8da;
-  color: #c6f4ff;
-  border-radius: 9px;
-  background: linear-gradient(155deg, #26415b, #051326 52%, #0f2c45);
-  font: 13px var(--battle-body);
+  padding: 6px 3px 8px;
+  gap: 3px;
+  font: 1em/1.25 var(--battle-body);
 }
-.pocket-page .capsule-art {
-  width: 38px;
-  height: 38px;
-  margin-bottom: 3px;
+.pocket:has(> :nth-child(5)) button {
+  max-width: min(calc((100% - 16px) / 3), 186px);
 }
-.pocket-page b {
+.pocket .capsule-art {
+  width: 44px;
+  height: 44px;
+}
+.pocket b {
   position: absolute;
   top: 5px;
   right: 6px;
-  font-size: 11px;
-  color: white;
+  font: 1em var(--seer-number);
+  color: var(--seer-gold);
 }
-.pocket-page button:disabled {
-  opacity: 0.56;
+.pocket small {
+  color: var(--seer-light);
+  font-size: 0.88em;
 }
-
+.capsule-name {
+  display: block;
+  color: var(--battle-gold);
+}
 /* FramePlayer ItemPanel: 60px slots, 73px pitch, second row 20px lower. */
 .tray {
   max-width: 928px;
@@ -132,6 +137,11 @@ const slots = computed(() => Array.from({ length: size }, (_, i) => props.items[
   font: 900 57px/1 sans-serif;
   transform: rotate(-10deg);
 }
+.cell .capsule-hint {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
 .cell button {
   position: absolute;
   inset: 0;
@@ -151,50 +161,12 @@ const slots = computed(() => Array.from({ length: size }, (_, i) => props.items[
   paint-order: stroke fill;
   -webkit-text-stroke: 3px #041020;
 }
-.cell:has(button:is(:hover, :focus-visible)) {
-  z-index: 1;
-}
 .cell [aria-disabled='true'] {
   cursor: default;
 }
 [aria-disabled='true'] .capsule-art {
   filter: grayscale(0.8);
   opacity: 0.65;
-}
-.tip {
-  display: none;
-  position: absolute;
-  pointer-events: none;
-  bottom: calc(100% + 12px);
-  left: -10px;
-  width: 146px;
-  padding: 7px 9px 10px;
-  text-align: left;
-  background: #10161b;
-  border: 2px solid #52e5f9;
-  border-radius: 8px;
-  color: #6ff;
-  font: 16px/1.35 var(--battle-body);
-}
-.tip strong {
-  display: block;
-  color: #ffff66;
-  font: 18px/1.2 var(--battle-body);
-}
-.tip::after {
-  content: '';
-  position: absolute;
-  left: 22px;
-  bottom: -10px;
-  border: solid #52e5f9;
-  border-width: 0 2px 2px 0;
-  background: #10161b;
-  width: 16px;
-  height: 16px;
-  transform: rotate(45deg);
-}
-button:is(:hover, :focus-visible) .tip {
-  display: block;
 }
 .arrow {
   display: grid;

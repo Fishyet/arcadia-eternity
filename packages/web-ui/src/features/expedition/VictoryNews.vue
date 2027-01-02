@@ -71,7 +71,13 @@ const news = computed(() => {
       <strong>{{ content.world!.name(from) }} 进化为 {{ content.world!.name(species) }}</strong>
     </li>
   </ul>
-  <ul v-if="news.length" class="news seer-scroll" :class="{ compact: omitMoves }" tabindex="0" aria-label="战后收获">
+  <ul
+    v-if="news.length"
+    class="news seer-scroll seer-scroll--x seer-scroll--strip"
+    :class="{ compact: omitMoves }"
+    tabindex="0"
+    aria-label="战后收获"
+  >
     <li v-for="({ text, icons, income }, i) in news" :key="i">
       <ItemIcon v-for="(icon, j) in icons" :key="j" :icon="icon" />
       <i v-if="income" class="seer-bean" aria-hidden="true"></i><span>{{ text }}</span>
@@ -116,6 +122,11 @@ const news = computed(() => {
   padding-bottom: 2px;
   color: var(--battle-cyan);
   font-size: 0.92em;
+}
+@media (pointer: coarse) {
+  .news {
+    padding-block: 0.4em;
+  }
 }
 .news li {
   display: inline-flex;

@@ -181,16 +181,9 @@ li {
   text-align: left;
   padding: 0.75rem;
 }
-.loadout .seer-skill[aria-pressed='true'] {
-  border-color: var(--seer-gold);
-  box-shadow: inset 0 0 10px #ffc52940;
-}
 .loadout .seer-skill b {
   color: var(--seer-green);
   font: 1.15rem var(--seer-number);
-}
-.loadout .seer-skill:disabled {
-  opacity: 0.65;
 }
 @media (max-width: 850px) {
   .loadout {

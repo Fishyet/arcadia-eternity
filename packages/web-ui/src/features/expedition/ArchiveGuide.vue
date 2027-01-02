@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DetailGrip from './DetailGrip.vue'
 import ArchiveCase from './ArchiveCase.vue'
 import SeerSelect from '@/components/SeerSelect.vue'
 import { effectiveElements } from '@arcadia-eternity/const'
@@ -14,7 +15,7 @@ import {
   type Profile,
   type ExpeditionContent,
 } from '@arcadia-eternity/expedition'
-import { Lock, Check, Search } from '@element-plus/icons-vue'
+import { Lock, Check } from '@element-plus/icons-vue'
 import PetIcon from '@/components/PetIcon.vue'
 import { useGameDataStore } from '@/stores/gameData'
 import { candySources, ribbonLabel, skillName, stats } from './labels'
@@ -172,16 +173,11 @@ function clear() {
 const { vRosterIcon, showIcon } = useRosterIcons('110px')
 </script>
 <template>
-  <div class="book-spread book-guide" :class="{ collapsed: collapsed || !matches.length }">
+  <div class="book-spread book-guide" data-detail-split :class="{ collapsed: collapsed || !matches.length }">
     <div class="book-index">
       <div class="book-filters">
-        <label
-          ><Search /><input
-            class="seer-input"
-            v-model="query"
-            type="search"
-            placeholder="名称或编号"
-            aria-label="搜索精灵形态"
+        <label class="seer-search"
+          ><input class="seer-input" v-model="query" type="search" placeholder="名称或编号" aria-label="搜索精灵形态"
         /></label>
         <SeerSelect v-model="filter" aria-label="收集状态">
           <option value="all">全部</option>
@@ -220,12 +216,7 @@ const { vRosterIcon, showIcon } = useRosterIcons('110px')
           @click="openFamily(row.family, row.id)"
         >
           <div class="seer-avatar-frame">
-            <PetIcon
-              v-if="showIcon(row.family)"
-              aria-hidden="true"
-              :species="data.getSpecies(row.id)"
-              :id="data.getSpecies(row.id)?.num"
-            />
+            <PetIcon v-if="showIcon(row.family)" aria-hidden="true" :species="data.getSpecies(row.id)" />
             <b class="book-cost">{{ row.price }}</b><Check v-if="row.owned" class="book-owned" /><Lock v-else />
           </div>
           <small>{{ String(content.index.getSpecies(row.id).num).padStart(4, '0') }}</small>
@@ -234,15 +225,8 @@ const { vRosterIcon, showIcon } = useRosterIcons('110px')
         </button>
       </div>
     </div>
-    <button
-      v-if="matches.length"
-      class="book-toggle seer-tab"
-      :aria-expanded="!collapsed"
-      @click="collapsed = !collapsed"
-    >
-      {{ world.name(form) }} · {{ cost(chosen) }} 费　{{ collapsed ? '展开详情 ▴' : '收起详情 ▾' }}
-    </button>
     <article v-if="matches.length" class="book-sheet seer-window seer-scan">
+      <DetailGrip v-model="collapsed" class="book-toggle"> {{ world.name(form) }} · {{ cost(chosen) }} 费 </DetailGrip>
       <div ref="sheet" class="book-scroll seer-scroll">
         <button v-if="parentGate" class="seer-btn seer-btn--clear" ref="returnButton" @click="back">
           返回{{ world.name(content.family(parentGate).starter) }}条件

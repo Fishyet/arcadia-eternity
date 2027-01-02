@@ -33,6 +33,7 @@ const view = useBattleViewStore()
           class="battle-control seer-glass-surface"
           :aria-label="i18next.t('switch', { ns: 'battle' })"
           :aria-pressed="panel === 'pets'"
+          :disabled="disabled('pets')"
           @click="selectPanel('pets')"
         >
           精灵

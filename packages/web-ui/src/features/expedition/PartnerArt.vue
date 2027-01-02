@@ -13,7 +13,7 @@ const { url, error } = useMediaImage(() => src.value)
 <template>
   <div class="partner-art" aria-hidden="true">
     <img v-if="url" :src="url" :style="portraitStyle(src)" alt="" />
-    <PetIcon v-else-if="error" :id="row?.num" :species="row" />
+    <PetIcon v-else-if="error" :species="row" />
   </div>
 </template>
 

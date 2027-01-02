@@ -35,14 +35,13 @@
   aspect-ratio: 3;
 }
 button.exp-action {
-  cursor: pointer;
-  font: inherit;
   min-height: 44px;
-  padding: 9px 18px;
 }
-button.exp-action:disabled {
-  opacity: 0.55;
-  cursor: default;
+.el-message.expedition-search-notice {
+  --el-message-bg-color: #06182c;
+  --el-message-border-color: var(--seer-gold, #ffda73);
+  --el-message-text-color: var(--seer-gold, #ffda73);
+  max-width: 92vw;
 }
 .voyage-center {
   padding: 24px;
@@ -73,8 +72,8 @@ button.exp-action:disabled {
   min-height: 0;
   gap: clamp(10px, 1.5cqh, 18px);
   padding: clamp(12px, 1.4cqw, 23px);
-  background: var(--seer-wash), repeating-linear-gradient(transparent 0 10px, #2edfff10 10px 11px), #040e1a;
-  border: 1px solid #172738;
+  --seer-surface: #040e1a;
+  border-color: #172738;
 }
 .exp-dock > :is(header, footer) {
   display: flex;
@@ -91,7 +90,7 @@ button.exp-action:disabled {
   color: var(--seer-light);
   text-shadow: 0 2px #06374a;
 }
-.exp-dock > header button {
+.exp-dock > header button:where(:not([data-icon-only])) {
   padding-inline: 14px;
 }
 .exp-dock > footer {
@@ -101,7 +100,16 @@ button.exp-action:disabled {
   .exp-dock > header h2 {
     font-size: 1.13em;
   }
-  .exp-dock > header button {
+  .exp-dock > header button:where(:not([data-icon-only])) {
     padding-inline: 8px;
+  }
+}
+
+@media (pointer: coarse) {
+  :is(.voyage, .field-book) .seer-scroll:not(textarea) {
+    scrollbar-width: none;
+  }
+  :is(.voyage, .field-book) .seer-scroll:not(textarea)::-webkit-scrollbar {
+    display: none;
   }
 }

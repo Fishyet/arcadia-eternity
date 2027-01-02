@@ -71,7 +71,7 @@ test('keeps the battlefield through capture, recruits and opens a fresh second b
   await expectSprites()
   await skill.click()
   await expect(page.getByRole('button', { name: '普通精灵胶囊 × 5' })).toBeEnabled()
-  await expect(page.getByTestId('battle-command-dock')).toHaveCount(0)
+  await expect(page.getByTestId('battle-command-dock')).toBeVisible()
   await page.screenshot({ path: test.info().outputPath('capture.png') })
   await page.getByRole('button', { name: '普通精灵胶囊 × 5' }).click()
   await expect(page.locator('.capsule-flight[data-result=caught] .capsule-art')).toBeVisible()
@@ -148,8 +148,8 @@ test.describe('touch commands', () => {
   test('can throw a capsule after a knockout in portrait mode', async ({ page }) => {
     const { read, errors } = await setupExpeditionBattle(page)
     await page.locator('[data-skill-base-id="skill_shuipao"]').tap()
-    const dock = page.locator('.battle-portrait .expedition-capture')
-    const ball = dock.getByRole('button', { name: '普通精灵胶囊 × 5' })
+    const dock = page.getByTestId('battle-command-dock')
+    const ball = dock.getByRole('button', { name: /普通精灵胶囊/ })
     await expect(dock.getByRole('button', { name: '放弃捕捉' })).toBeInViewport()
     await expect(ball.getByText('普通精灵胶囊', { exact: true })).toBeVisible()
     await page.setViewportSize({ width: 320, height: 568 })
@@ -158,7 +158,9 @@ test.describe('touch commands', () => {
     expect(bounds!.width).toBeGreaterThanOrEqual(76)
     expect(bounds!.height).toBeGreaterThanOrEqual(44)
     await ball.tap()
-    await expect(dock.getByRole('button', { name: '加入队伍' })).toBeEnabled()
+    const decision = page.getByRole('dialog', { name: '捕捉成功' })
+    await expect(decision.getByRole('button', { name: '加入队伍' })).toBeEnabled()
+    await expect(dock).toHaveCount(0)
     expect(await read.evaluate(fn => fn())).toMatchObject({ phase: 'recruit', stock: 4, caught: 1 })
     expect(errors).toEqual([])
   })
@@ -171,7 +173,7 @@ test.describe('touch commands', () => {
     const skill = page.locator('[data-skill-base-id="skill_shuipao"]')
     await expect(skill).toBeEnabled()
     await button('捕捉').tap()
-    const ball = button('普通精灵胶囊 × 5')
+    const ball = page.getByRole('button', { name: /普通精灵胶囊/ })
     // IntersectionObserver rounds fractional coordinates after battle-shell scaling.
     // Check all four edges against every clipping ancestor, plus the actual hit target.
     async function expectFullyTappable() {
@@ -203,8 +205,8 @@ test.describe('touch commands', () => {
     await expectFullyTappable()
     expect((await button('捕捉').boundingBox())!.width).toBeGreaterThanOrEqual(84)
     expect((await ball.boundingBox())!.width).toBeGreaterThanOrEqual(76)
-    const pocket = page.locator('.pocket-page').first()
-    expect(await pocket.evaluate(el => getComputedStyle(el).gridTemplateRows.split(' ').length)).toBe(3)
+    const pocket = page.locator('.pocket')
+    await expect(pocket).toBeVisible()
     const bottom = await pocket.evaluate(el => el.getBoundingClientRect().bottom)
     for (const id of ['do-nothing-button', 'surrender-button']) {
       expect((await page.getByTestId(id).boundingBox())!.y).toBeGreaterThanOrEqual(bottom)
@@ -249,7 +251,8 @@ test.describe('touch commands', () => {
         })
         .toBe(true)
     }
-    const target = await page.locator('.expedition-capture .target').boundingBox()
+    const decision = page.getByRole('dialog', { name: '捕捉成功' })
+    const target = await decision.locator('.target').boundingBox()
     expect(target!.x).toBeGreaterThanOrEqual(0)
     expect(target!.x + target!.width).toBeLessThanOrEqual(320)
     expect(target!.y + target!.height).toBeLessThanOrEqual((await button('加入队伍').boundingBox())!.y)

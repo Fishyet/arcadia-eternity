@@ -44,7 +44,7 @@ header {
   gap: 11px;
   flex: none;
   margin: 0 6px 6px;
-  padding: 0 var(--close-space, 0px) 6px 0;
+  padding: 0 0 6px 0;
   --portrait-size: 47px;
   border-bottom: 1px solid #20546b;
 }

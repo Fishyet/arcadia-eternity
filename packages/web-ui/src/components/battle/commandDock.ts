@@ -27,6 +27,7 @@ export interface CommandProps {
   fullscreenSupported?: boolean
   tabs?: readonly CommandTab[]
   panel: string
+  locked?: boolean
   switchPreview?: { name: string; rage?: number }
   skills: SkillMessage[]
   pets: PetMessage[]
@@ -56,7 +57,14 @@ export function useCommandDock(props: CommandProps, emit: (event: 'panel', id?: 
     const ally = props.pets.find(p => props.allyActive?.includes(p.id))
     const enemy = props.opponents?.find(p => props.enemyActive?.includes(p.id))
     return {
-      pets: { id: 'pets', label: '我方', members: props.pets, active: props.allyActive, alive: props.allyAlive, foe: enemy },
+      pets: {
+        id: 'pets',
+        label: '我方',
+        members: props.pets,
+        active: props.allyActive,
+        alive: props.allyAlive,
+        foe: enemy,
+      },
       opponents: {
         id: 'opponents',
         label: '对方',
@@ -69,6 +77,7 @@ export function useCommandDock(props: CommandProps, emit: (event: 'panel', id?: 
   })
 
   function disabled(id: string) {
+    if (props.locked) return id !== props.panel
     if (id === 'skills') return !!props.replacing
     if (id === 'pets' || id === 'opponents') return false
     const tab = props.tabs?.find(tab => tab.id === id)

@@ -22,8 +22,7 @@ footer,
 .name,
 .nature,
 .candy,
-label,
-button {
+label:not(.seer-search) {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -93,45 +92,13 @@ svg {
   height: 1.1em;
   flex: none;
 }
-input,
-select,
-.filters label {
-  color: inherit;
-}
-input,
-select,
-button,
-.filters label {
+:where(.formation) :is(.seer-input, .seer-select, .seer-tab, .seer-btn) {
   min-width: 0;
-  font-family: inherit;
+  min-height: var(--seer-control-height, 44px);
   font-size: inherit;
 }
-select,
-button,
-.filters label {
-  cursor: pointer;
-  min-height: 44px;
-  padding: 6px 14px;
+:where(.formation) :is(.seer-tab, .seer-btn) {
   gap: 5px;
-}
-button.seer-btn,
-button.seer-tab {
-  font-family: var(--seer-title);
-}
-.formation .seer-select {
-  align-items: center;
-  padding-right: 32px;
-}
-.filters label {
-  border: 1px solid #25899b;
-  border-radius: 4px;
-}
-button:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-button:enabled:active {
-  transform: translateY(1px);
 }
 .library {
   grid-area: library;
@@ -160,25 +127,9 @@ button:enabled:active {
   white-space: nowrap;
   padding-inline: 8px;
 }
-.filters label {
+.filters .seer-search {
   flex: 4;
   min-width: 110px;
-  color: #b0d1e6;
-  cursor: text;
-  background: #051e25;
-}
-.filters label:focus-within {
-  outline: 2px solid var(--battle-cyan);
-}
-input {
-  width: 100%;
-  outline: none;
-  color: #fff;
-  background: transparent;
-  caret-color: var(--battle-cyan);
-}
-input::placeholder {
-  color: #bbd4ea;
 }
 .empty {
   justify-self: center;
@@ -327,11 +278,6 @@ input::placeholder {
 .move-choice .move-info {
   border-radius: 0 9px 9px 0;
   border-left: 0;
-  color: #b9dcff;
-}
-.move-info[aria-expanded='true'] {
-  background: #065569;
-  color: white;
 }
 .move-detail {
   grid-column: 1 / -1;
@@ -382,7 +328,6 @@ input::placeholder {
   line-height: 1.5;
 }
 .unlock-toggle {
-  color: var(--battle-gold);
   font-size: 0.92em;
   padding: 4px 9px;
 }
@@ -458,17 +403,10 @@ button.launch {
   border-radius: 5px;
   background: var(--seer-sheen), #041222ab;
 }
-.roster .seer-slot[aria-pressed='true'] {
-  background: #0b3549;
-  color: var(--seer-gold);
-}
 @container (width < 940px) {
   .formation {
     --edge: 12px;
     --gap: 8px;
-  }
-  .filters label {
-    padding-inline: 5px;
   }
   .roster {
     grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
@@ -494,7 +432,11 @@ button.launch {
 }
 @container (width < 740px) and (orientation:portrait) {
   .formation {
-    grid-template: 'top' auto 'library' minmax(0, 1fr) 'inspector' minmax(0, 42%) 'bottom' auto / minmax(0, 1fr);
+    grid-template: 'top' auto 'library' minmax(0, 1fr) 'inspector' clamp(
+        44px,
+        var(--detail-size, 42%),
+        68%
+      ) 'bottom' auto / minmax(0, 1fr);
   }
   .library {
     padding: 13px 4px;
@@ -507,10 +449,20 @@ button.launch {
     height: 90px;
   }
   .inspector {
-    margin: 0 var(--gap) var(--gap);
+    margin: 0;
+    padding: 0 8px;
+    background: var(--seer-deep);
+    border: 0;
+    position: relative;
+    border-radius: 10px 10px 0 0;
+    box-shadow: none;
+    overflow: clip;
   }
   .details {
     display: grid;
+    margin-top: -20px;
+    padding-top: 14px;
+    mask-image: linear-gradient(transparent, #000 14px);
     grid-template-columns: 27% minmax(0, 1fr);
     align-content: start;
   }
@@ -540,7 +492,7 @@ button.launch {
     padding-left: 5px;
     font-size: 13px;
   }
-  .filters label {
+  .filters .seer-search {
     min-width: 68px;
   }
   .filters input {
@@ -579,7 +531,7 @@ button.launch {
     flex-wrap: wrap;
     font-size: 14px;
   }
-  .filters label {
+  .filters .seer-search {
     min-width: 95px;
   }
   .roster {
@@ -601,9 +553,11 @@ button.launch {
     font-size: 18px;
     padding-block: 6px;
   }
-  header button,
-  .filters select,
-  .filters label {
+  header {
+    --seer-control-height: 38px;
+  }
+  .filters .seer-select,
+  .filters .seer-input {
     min-height: 38px;
   }
   .slots {
@@ -643,8 +597,12 @@ button.launch {
   }
 }
 @container (width < 355px) {
-  .filters label svg {
+  .filters .seer-search::before,
+  .filters .seer-search::after {
     display: none;
+  }
+  .filters .seer-input {
+    padding-right: 4px;
   }
 }
 @container (height < 550px) and (orientation:landscape) {
@@ -663,11 +621,16 @@ button.launch {
   .inspector {
     grid-template-rows: auto minmax(0, 1fr) auto;
   }
-  .formation.collapsed {
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
+  @media (prefers-reduced-motion: no-preference) {
+    .formation:not([data-sliding]) {
+      transition: grid-template-rows 200ms cubic-bezier(0.2, 0.72, 0.22, 1);
+    }
   }
-  .collapsed .details,
-  .collapsed .actions {
+  .formation.collapsed:not([data-sliding]) {
+    grid-template-rows: auto minmax(0, 1fr) 44px auto;
+  }
+  .collapsed:not([data-sliding]) .details,
+  .collapsed:not([data-sliding]) .actions {
     display: none;
   }
 }
@@ -696,10 +659,11 @@ button.launch {
   }
   @media (max-width: 739px) and (orientation: portrait) {
     .formation {
-      grid-template: 'top' auto 'library' minmax(110px, 1fr) 'inspector' minmax(168px, 42%) 'bottom' auto / minmax(
-          0,
-          1fr
-        );
+      grid-template: 'top' auto 'library' minmax(110px, 1fr) 'inspector' clamp(
+          44px,
+          var(--detail-size, 42%),
+          68%
+        ) 'bottom' auto / minmax(0, 1fr);
       overflow: auto;
     }
     .compact .roster button {
@@ -712,19 +676,21 @@ button.launch {
       grid-template-rows: auto minmax(0, 1fr) auto;
       background: #09223af7;
     }
-    .formation.collapsed {
-      grid-template-rows: auto minmax(110px, 1fr) auto auto;
+    .formation.collapsed:not([data-sliding]) {
+      grid-template-rows: auto minmax(110px, 1fr) 44px auto;
     }
-    .collapsed .details,
-    .collapsed .actions {
+    .collapsed:not([data-sliding]) .details,
+    .collapsed:not([data-sliding]) .actions {
       display: none;
     }
     .filters,
     .actions {
       flex-wrap: wrap;
     }
-    .filters select,
-    .filters label,
+    .filters .seer-select,
+    .filters .seer-input {
+      padding-left: 4px;
+    }
     .actions > *,
     header button {
       padding-inline: 4px;

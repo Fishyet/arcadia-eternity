@@ -29,7 +29,6 @@
           :key="pet.id"
           type="button"
           class="selection-pet seer-slot"
-          :class="{ starter: pet.id === starterPetId }"
           :aria-pressed="isSelected(pet.id)"
           :disabled="submitting || !canSelectPet(pet.id)"
           @click="togglePetSelection(pet.id)"
@@ -65,14 +64,21 @@
       </span>
       <span v-if="config.allowStarterSelection">
         {{ $t('teamSelection.starter', { ns: 'battle' }) }}:
-        <strong>{{ starterPetId ? getPetById(starterPetId)?.name : $t('teamSelection.notSelected', { ns: 'battle' }) }}</strong>
+        <strong>{{
+          starterPetId ? getPetById(starterPetId)?.name : $t('teamSelection.notSelected', { ns: 'battle' })
+        }}</strong>
       </span>
     </div>
     <div v-if="config.mode !== 'VIEW_ONLY'" class="selection-actions">
       <SeerButton variant="reflect" :disabled="submitting || !canReset" @click="resetSelection">
         {{ $t('teamSelection.reset', { ns: 'battle' }) }}
       </SeerButton>
-      <SeerButton variant="reflect" tone="gold" :disabled="submitting || !canConfirm" @click="emit('confirm', selection)">
+      <SeerButton
+        variant="reflect"
+        tone="gold"
+        :disabled="submitting || !canConfirm"
+        @click="emit('confirm', selection)"
+      >
         {{ $t('teamSelection.confirm', { ns: 'battle' }) }}
       </SeerButton>
     </div>
@@ -318,10 +324,6 @@ onMounted(() => {
 .selection-star {
   right: 4px;
   font-size: 17px;
-}
-.selection-pet.starter {
-  border-color: var(--seer-gold);
-  box-shadow: inset 0 -3px var(--seer-gold);
 }
 .selection-star,
 .selection strong {

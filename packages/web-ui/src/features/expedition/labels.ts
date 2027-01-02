@@ -1,3 +1,4 @@
+import { rewardIcon } from './itemArt'
 import { contentText } from '@/i18n/serverContent'
 import i18next from 'i18next'
 import { gameplayName } from '@/i18n/environment'
@@ -77,6 +78,19 @@ export const rarities: Record<Rarity, string> = {
 
 export function itemName(item: Reward, data: GameData) {
   return item.nature ? '性格药剂 · ' + natureName(item.nature, data) : (item.title ?? rewardName(item.id))
+}
+
+export function rewardPresentation(item: Reward, data: GameData, target?: string) {
+  const label = itemName(item, data)
+  const [name, ...effect] = item.category === 'relic' ? label.split(' · ') : [label]
+  return {
+    name,
+    effect: effect.join(' · '),
+    rarity: item.rarity,
+    art: rewardIcon(item.id, item.gem?.family, target),
+    capsule: capsuleChoices.find(c => 'capsule.' + c.key === item.id)?.key,
+    detail: item.detail,
+  }
 }
 
 const labels: Record<string, string> = {

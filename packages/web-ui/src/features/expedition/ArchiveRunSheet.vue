@@ -32,7 +32,7 @@ const inactive = computed(() =>
         :aria-label="m.name"
         @click="selected = i"
       >
-        <PetIcon aria-hidden="true" :species="data.getSpecies(m.species)" :id="data.getSpecies(m.species)?.num" />
+        <PetIcon aria-hidden="true" :species="data.getSpecies(m.species)" />
         <span>{{ m.name }}</span>
       </button>
     </div>

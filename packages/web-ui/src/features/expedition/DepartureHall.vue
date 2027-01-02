@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DetailGrip from './DetailGrip.vue'
 import SeerButton from '@/components/SeerButton.vue'
 import SeerSelect from '@/components/SeerSelect.vue'
 import { effectiveElements } from '@arcadia-eternity/const'
@@ -43,7 +44,7 @@ import GenderIcon from '@/components/GenderIcon.vue'
 import { genderNames } from '@/utils/genderLabels'
 import { candySources, ribbonLabel, skillName, stats } from './labels'
 import ClearRibbon from './ClearRibbon.vue'
-import { ArrowLeft, Check, InfoFilled, Search } from '@element-plus/icons-vue'
+import { ArrowLeft, Check, InfoFilled } from '@element-plus/icons-vue'
 
 const props = defineProps<{ content: ExpeditionContent; profile: Profile; previous?: string[]; busy: boolean }>()
 const emit = defineEmits<{ back: []; depart: [team: Starter[], seed: string, story?: string]; profile: [p: Profile] }>()
@@ -230,7 +231,7 @@ function launch() {
 }
 </script>
 <template>
-  <section class="formation seer-scroll" :class="{ collapsed }">
+  <section class="formation seer-scroll" data-detail-split :class="{ collapsed }">
     <header>
       <button class="seer-btn seer-btn--clear" :disabled="busy" @click="emit('back')"><ArrowLeft />返回</button>
       <h2 class="seer-art">出发队伍</h2>
@@ -258,8 +259,8 @@ function launch() {
     <div class="library seer-arena" :class="{ compact }">
       <div v-if="!compact || hasCaptures || ribbons.size" class="filters">
         <template v-if="!compact">
-          <label
-            ><Search /><input
+          <label class="seer-search"
+            ><input
               class="seer-input"
               v-model.trim="query"
               aria-label="搜索精灵"
@@ -325,11 +326,9 @@ function launch() {
       </div>
     </div>
     <div class="inspector seer-window seer-window--metal">
-      <button class="detail-toggle seer-tab" :aria-expanded="!collapsed" @click="collapsed = !collapsed">
-        {{ selected.name }} <GenderIcon :gender="currentGender" /> · {{ selected.cost }} 费　{{
-          collapsed ? '展开详情 ▴' : '收起详情 ▾'
-        }}
-      </button>
+      <DetailGrip v-model="collapsed" class="detail-toggle">
+        {{ selected.name }} <GenderIcon :gender="currentGender" /> · {{ selected.cost }} 费
+      </DetailGrip>
       <div ref="details" class="details seer-scroll">
         <div class="scanner">
           <div class="seer-radar" aria-hidden="true"></div>

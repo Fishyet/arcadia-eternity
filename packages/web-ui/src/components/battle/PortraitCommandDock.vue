@@ -19,7 +19,7 @@ import BattleSkinToggle from './BattleSkinToggle.vue'
 import BattleLogPanel from './BattleLogPanel.vue'
 import ElementIcon from './ElementIcon.vue'
 import PortraitPet from './PortraitPet.vue'
-import PortraitPager from './PortraitPager.vue'
+import SeerPager from '@/components/SeerPager.vue'
 import PortraitDetails from './PortraitDetails.vue'
 import PetEdgeGlow from './PetEdgeGlow.vue'
 import RageWater from './RageWater.vue'
@@ -96,7 +96,12 @@ function chargeLabel(cost: number, unavailable: boolean) {
         </div>
       </template>
     </nav>
-    <PortraitPager :index="index" :count="pages.length" class="commands" @select="selectPanel(pages[$event].id)">
+    <SeerPager
+      :model-value="index"
+      :count="pages.length"
+      class="commands"
+      @update:model-value="selectPanel(pages[$event].id)"
+    >
       <div v-for="(tab, i) in pages" :key="tab.id" class="command-page" :inert="index !== i" :aria-hidden="index !== i">
         <div v-if="tab.id === 'skills'" class="skills">
           <div
@@ -180,7 +185,7 @@ function chargeLabel(cost: number, unavailable: boolean) {
           <slot name="extra" :tab="tab.id" :close="selectPanel" />
         </div>
       </div>
-    </PortraitPager>
+    </SeerPager>
     <footer>
       <GameSettings>
         <template #trigger="{ show }">
@@ -229,7 +234,7 @@ function chargeLabel(cost: number, unavailable: boolean) {
       <BattleGlyph name="fullscreen" />
     </button>
   </div>
-  <Transition name="drawer">
+  <Transition name="seer-drawer">
     <PortraitDetails
       v-if="detail"
       :start="detail.start"
@@ -386,7 +391,6 @@ footer > button:not(:first-child):before {
   height: 21px;
 }
 .commands {
-  --page-peek: 16px;
   margin: 1px 0 2px;
   justify-content: center;
 }
@@ -638,6 +642,8 @@ footer button:disabled,
   text-shadow: 1px 1px #000;
 }
 .extra {
+  display: flex;
+  flex-direction: column;
   height: 100%;
 }
 footer {

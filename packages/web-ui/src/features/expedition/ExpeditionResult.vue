@@ -39,7 +39,12 @@ onMounted(() => dialog.value?.showModal())
 
 <template>
   <Teleport to="body">
-    <dialog ref="dialog" class="battle-theme field-book expedition-result" :aria-label="title" @cancel.prevent>
+    <dialog
+      ref="dialog"
+      class="battle-theme field-book seer-scan expedition-result"
+      :aria-label="title"
+      @cancel.prevent
+    >
       <header>
         <SeerButton variant="reflect" :disabled="busy" @click="emit('returnToCamp')">
           <ArrowLeft />返回营地
@@ -54,7 +59,7 @@ onMounted(() => dialog.value?.showModal())
             <strong>首次获章</strong>
             <span v-for="medal in medals" :key="medal.key">
               <span class="portrait">
-                <PetIcon :species="medal.pet" :id="medal.pet?.num" aria-hidden="true" />
+                <PetIcon :species="medal.pet" aria-hidden="true" />
                 <ClearRibbon />
               </span>
               {{ medal.name }}
